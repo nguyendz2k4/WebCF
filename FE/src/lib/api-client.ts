@@ -36,10 +36,10 @@ export async function apiRequest<T = unknown>(path: string, options: {
     throw new ApiError(503);
   }
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('/auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event('aura:session-expired'));
+    if (response.status === 401 && !path.startsWith('/auth/') && !path.startsWith('/admin/auth/') && typeof window !== 'undefined') window.dispatchEvent(new Event(path.startsWith('/admin/') ? 'aura:admin-session-expired' : 'aura:session-expired'));
     let detail: string | undefined;
     if ([400, 409, 422].includes(response.status)) {
-      try { const value = await response.json(); if (typeof value.message === 'string' && value.message.length <= 1000) detail = value.message; } catch { }
+      try { const value = await response.json(); if (value && typeof value === 'object' && 'message' in value && typeof value.message === 'string' && value.message.length <= 1000) detail = value.message; } catch { }
     }
     throw new ApiError(response.status, detail);
   }

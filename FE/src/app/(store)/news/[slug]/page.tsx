@@ -1,10 +1,18 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import ShareActions from '@/components/shared/ShareActions';
 import React from 'react';
+import { prepareArticleHtml } from '@/lib/article-html';
+import { youtubeEmbedUrl } from '@/lib/article-content';
+import { absoluteUrl, SITE_URL } from '@/lib/site';
+import { JsonLd } from '@/components/shared/JsonLd';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from '@/components/shared/SeoImage';
+import { displayDate } from '@/lib/display-date';
 import { notFound } from 'next/navigation';
-import { Calendar, Clock, ArrowLeft, Share2, Tag, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, ArrowLeft, Tag, CheckCircle2, ChevronRight } from 'lucide-react';
 import { getArticles } from '@/lib/public-data';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { NewsCard } from '@/components/news';
 
@@ -13,6 +21,7 @@ interface PageProps {
 }
 
 
+import { withPageSeo } from '@/lib/page-seo';
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const article = (await getArticles()).find((a) => a.slug === slug);
@@ -23,16 +32,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  return {
+  return withPageSeo(`/news/${article.slug}`, {
     title: `${article.title} | Aura Coffee Journal`,
     description: article.excerpt,
+    alternates: { canonical: `/news/${article.slug}` },
     keywords: [...article.tags, 'Aura Coffee Solutions', 'Tin tức cà phê'],
     openGraph: {
+      type: 'article',
+      url: absoluteUrl(`/news/${article.slug}`),
       title: article.title,
       description: article.excerpt,
       images: [{ url: article.coverImage }],
     },
-  };
+  });
 }
 
 export default async function ArticleDetailPage({ params }: PageProps) {
@@ -45,9 +57,24 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
   // Find 3 related articles
   const relatedArticles = (await getArticles()).filter((a) => a.id !== article.id).slice(0, 3);
+  const richSections = article.content.sections.map((section, index) => section.bodyFormat === 'html' ? prepareArticleHtml(section.body.join(''), `section-${index + 1}`) : null);
 
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={`/news/${article.slug}`}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <JsonLd data={{ '@context': 'https://schema.org', '@graph': [
+        { '@type': 'Article', '@id': `${absoluteUrl(`/news/${article.slug}`)}#article`,
+          mainEntityOfPage: absoluteUrl(`/news/${article.slug}`), headline: article.title,
+          description: article.excerpt, image: absoluteUrl(article.coverImage), inLanguage: 'vi-VN',
+          ...(/^\d{4}-\d{2}-\d{2}T/.test(article.publishedAt) && Number.isFinite(Date.parse(article.publishedAt)) ? { datePublished: new Date(article.publishedAt).toISOString() } : {}),
+          author: { '@type': 'Person', name: article.author.name },
+          publisher: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Aura Coffee Solutions' } },
+        { '@type': 'BreadcrumbList', itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Trang Chủ', item: absoluteUrl('/') },
+          { '@type': 'ListItem', position: 2, name: 'Tin Tức', item: absoluteUrl('/news') },
+          { '@type': 'ListItem', position: 3, name: article.categoryLabel, item: absoluteUrl(`/news/category/${article.category}`) },
+          { '@type': 'ListItem', position: 4, name: article.title, item: absoluteUrl(`/news/${article.slug}`) },
+        ] },
+      ] }} />
       {/* ── Global Navbar ── */}
       <Navbar />
 
@@ -56,7 +83,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
         <div className="max-w-[var(--container-max)] mx-auto px-6 md:px-12">
           {/* ── Breadcrumbs & Back Link ── */}
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pt-4">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] text-[var(--espresso-light)]">
+            <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--espresso-light)]">
               <Link href="/" className="hover:text-[var(--espresso-ink)] transition-colors">
                 Trang Chủ
               </Link>
@@ -65,7 +92,9 @@ export default async function ArticleDetailPage({ params }: PageProps) {
                 Tin Tức
               </Link>
               <ChevronRight size={14} className="text-[var(--cream-shadow)]" />
-              <span className="text-[var(--espresso-ink)] font-medium truncate max-w-[240px] sm:max-w-md">
+              <Link href={`/news/category/${article.category}`}>{article.categoryLabel}</Link>
+              <ChevronRight size={14} aria-hidden="true" />
+              <span aria-current="page" className="text-[var(--espresso-ink)] font-medium truncate max-w-[240px] sm:max-w-md">
                 {article.title}
               </span>
             </nav>
@@ -105,7 +134,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
               <div className="flex items-center gap-1.5">
                 <Calendar size={14} className="text-[var(--copper-accent)]" />
-                <span>{article.publishedAt}</span>
+                <span>{displayDate(article.publishedAt)}</span>
               </div>
 
               <span className="hidden sm:inline w-1 h-1 rounded-full bg-[var(--cream-shadow)]" />
@@ -119,8 +148,8 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
           {/* ── Hero Image ── */}
           <div className="max-w-4xl mx-auto mb-12">
-            <div className="aspect-16/9 rounded-xl overflow-hidden border border-[var(--cream-shadow)] bg-[var(--cream-deep)] shadow-xs">
-              <img
+            <div className="relative aspect-16/9 rounded-xl overflow-hidden border border-[var(--cream-shadow)] bg-[var(--cream-deep)] shadow-xs">
+              <Image fill priority sizes="(max-width: 900px) 100vw, 900px"
                 src={article.coverImage}
                 alt={article.title}
                 className="w-full h-full object-cover"
@@ -130,6 +159,13 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
           {/* ── Article Content ── */}
           <article className="max-w-3xl mx-auto">
+            <ShareActions title={article.title} url={absoluteUrl(`/news/${article.slug}`)} />
+            {article.content.sections.some(section => section.heading) && <nav aria-label="Mục lục bài viết" className="p-6 mb-8 border border-[var(--cream-shadow)] rounded-xl">
+              <h2 className="font-serif text-2xl mb-3">Mục lục</h2>
+              <ol className="list-decimal pl-5 space-y-2">{article.content.sections.map((section, index) => section.heading && <li key={index}><a className="underline underline-offset-4" href={`#section-${index + 1}`}>{section.heading}</a>
+                {!!richSections[index]?.headings.length && <ul className="pl-5 mt-2 space-y-2">{richSections[index]!.headings.map(heading => <li key={heading.id} className={heading.level === 4 ? 'pl-4' : ''}><a className="underline" href={`#${heading.id}`} dangerouslySetInnerHTML={{ __html: heading.html }} /></li>)}</ul>}
+              </li>)}</ol>
+            </nav>}
             {/* Lead Paragraph */}
             <p className="font-serif text-[20px] sm:text-[22px] font-normal leading-relaxed text-[var(--espresso-ink)] mb-8 italic">
               &ldquo;{article.content.leadParagraph}&rdquo;
@@ -138,14 +174,14 @@ export default async function ArticleDetailPage({ params }: PageProps) {
             {/* Content Sections */}
             <div className="space-y-10">
               {article.content.sections.map((section, idx) => (
-                <section key={idx} className="space-y-4">
+                <section key={idx} id={`section-${idx + 1}`} className="space-y-4 scroll-mt-28">
                   {section.heading && (
                     <h2 className="font-serif text-[24px] sm:text-[28px] font-normal text-[var(--espresso-ink)] pt-4 border-t border-[var(--cream-shadow)]">
                       {section.heading}
                     </h2>
                   )}
 
-                  {section.body.map((para, pIdx) => (
+                  {richSections[idx] ? <div className="article-rich-content" dangerouslySetInnerHTML={{ __html: richSections[idx]!.html }} /> : section.body.map((para, pIdx) => (
                     <p key={pIdx} className="font-sans text-[16px] text-[var(--espresso-mid)] leading-[1.8]">
                       {para}
                     </p>
@@ -180,10 +216,11 @@ export default async function ArticleDetailPage({ params }: PageProps) {
                   {/* Optional Section Image */}
                   {section.image && (
                     <figure className="my-8">
-                      <div className="aspect-16/9 rounded-lg overflow-hidden border border-[var(--cream-shadow)]">
-                        <img
+                      <div className="relative aspect-16/9 rounded-lg overflow-hidden border border-[var(--cream-shadow)]">
+                        <Image fill sizes="(max-width: 768px) 100vw, 768px"
                           src={section.image.url}
-                          alt={section.image.caption}
+                          alt={section.image.alt ?? section.image.caption}
+                          title={section.image.title}
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -192,6 +229,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
                       </figcaption>
                     </figure>
                   )}
+                  {section.videoUrl && youtubeEmbedUrl(section.videoUrl) && <iframe src={youtubeEmbedUrl(section.videoUrl)!} title={`Video: ${section.heading || article.title}`} loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="w-full aspect-video rounded-lg border-0" />}
                 </section>
               ))}
             </div>
@@ -256,7 +294,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {relatedArticles.map((rel) => (
-                  <NewsCard key={rel.id} article={rel} />
+                  <NewsCard key={rel.id} article={rel} headingLevel={3} />
                 ))}
               </div>
             </section>
@@ -267,9 +305,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
       {/* ── Global Footer & Modals ── */}
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

@@ -35,7 +35,7 @@ test('admin loads every page only from resources the session may view', async ()
   const calls = [];
   const { loadAdminData } = load(async path => {
     calls.push(path);
-    if (path === '/auth/me') return { isAdmin: true, permissions: ['Permissions.Categories.View'] };
+    if (path === '/admin/auth/me') return { isAdmin: true, permissions: ['Permissions.Categories.View'] };
     return { items: [{ id: 'cat-' + calls.length, name: 'Category', isActive: true }], page: calls.length - 1, totalPages: 2 };
   });
   const value = await loadAdminData('dashboard', new AbortController().signal);

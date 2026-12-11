@@ -20,6 +20,7 @@ export type IngredientCategory =
 export type ProductCategory = EquipmentCategory | IngredientCategory;
 
 export interface BaseProduct {
+  content?: import('./product-content').ProductContent;
   id: string;
   slug: string;
   sku?: string;

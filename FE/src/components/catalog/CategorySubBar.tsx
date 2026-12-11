@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ProductDomain, Product } from '@/types/product';
 import { EQUIPMENT_CATEGORIES, INGREDIENT_CATEGORIES } from './catalogUtils';
 
@@ -43,10 +44,9 @@ export const CategorySubBar: React.FC<CategorySubBarProps> = ({
             const count = getCategoryCount(cat.slug);
 
             return (
-              <button
+              <Link
                 key={cat.slug}
-                type="button"
-                onClick={() => onSelectCategory(cat.slug)}
+                href={`/danh-muc/${domain}${cat.slug === 'all' ? '' : `/${cat.slug}`}`}
                 className={`relative shrink-0 pb-1 text-xs md:text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
                   isActive
                     ? 'text-[var(--espresso-ink)] font-semibold'
@@ -65,7 +65,7 @@ export const CategorySubBar: React.FC<CategorySubBarProps> = ({
                     aria-hidden="true"
                   />
                 )}
-              </button>
+              </Link>
             );
           })}
         </div>

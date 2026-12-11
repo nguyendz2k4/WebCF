@@ -4,13 +4,14 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useApp } from '@/stores/AppContext';
-import { ShoppingBag, User as UserIcon, Menu, X, LogOut, ChevronDown } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { User as UserIcon, Menu, X, LogOut, ChevronDown } from 'lucide-react';
+import * as motion from 'framer-motion/m';
+import { AnimatePresence } from 'framer-motion';
 
 const NAV_LINKS = [
   { name: 'Trang Chủ', href: '/' },
-  { name: 'Sản Phẩm', href: '/products?domain=equipment' },
-  { name: 'Nguyên Liệu', href: '/products?domain=ingredients' },
+  { name: 'Sản Phẩm', href: '/danh-muc/equipment' },
+  { name: 'Nguyên Liệu', href: '/danh-muc/ingredients' },
   { name: 'Tin Tức', href: '/news' },
   { name: 'Liên Hệ', href: '/contact' },
 ];
@@ -43,8 +44,6 @@ export const Navbar: React.FC = () => {
     logout,
     setIsAuthModalOpen,
     setAuthModalMode,
-    cartCount,
-    setIsCartOpen,
   } = useApp();
 
   const pathname = usePathname();
@@ -53,9 +52,9 @@ export const Navbar: React.FC = () => {
   const [userDropOpen, setUserDropOpen] = useState(false);
 
   const isLightPage =
-    pathname.startsWith('/products') ||
+    pathname.startsWith('/products') || pathname.startsWith('/danh-muc') || pathname.startsWith('/thuong-hieu') ||
     pathname.startsWith('/news') ||
-    pathname.startsWith('/contact');
+    pathname.startsWith('/contact') || pathname.startsWith('/account') || pathname.startsWith('/thank-you');
   const isSolidNav = scrolled || isLightPage;
 
   useEffect(() => {
@@ -115,7 +114,7 @@ export const Navbar: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '32px',
+            gap: 'clamp(12px, 2vw, 32px)',
           }}
         >
           {/* ── Brand ── */}
@@ -147,7 +146,7 @@ export const Navbar: React.FC = () => {
 
           {/* ── Desktop Nav ── */}
           <nav
-            className="hidden md:flex"
+            className="hidden xl:flex"
             aria-label="Menu chính"
             style={{ alignItems: 'center', gap: '32px' }}
           >
@@ -186,45 +185,9 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {/* ── Desktop Right Cluster ── */}
-          <div className="hidden md:flex" style={{ alignItems: 'center', gap: '12px' }}>
+          <div className="hidden xl:flex" style={{ alignItems: 'center', gap: '12px' }}>
             {/* Cart / Quote Dossier icon */}
-            <button
-              id="navbar-cart-btn"
-              onClick={() => setIsCartOpen(true)}
-              aria-label="Giỏ hàng"
-              style={{
-                position: 'relative',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '6px',
-                color: isSolidNav ? 'var(--espresso-mid)' : 'rgba(255,255,255,0.75)',
-                transition: 'color 200ms ease',
-              }}
-            >
-              <ShoppingBag size={18} strokeWidth={1.5} />
-              {cartCount > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '0px',
-                    right: '0px',
-                    width: '16px',
-                    height: '16px',
-                    borderRadius: '9999px',
-                    backgroundColor: 'var(--copper-accent)',
-                    color: 'var(--cream-base)',
-                    fontSize: '10px',
-                    fontWeight: 500,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {cartCount}
-                </span>
-              )}
-            </button>
+            
 
             {/* User Dropdown */}
             {isLoggedIn && user ? (
@@ -303,27 +266,8 @@ export const Navbar: React.FC = () => {
                           Khách hàng
                         </p>
                       </div>
-                      <button
-                        onClick={() => {
-                          setUserDropOpen(false);
-                          setIsCartOpen(true);
-                        }}
-                        style={{
-                          width: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '8px 12px',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          fontSize: '13px',
-                          color: 'var(--espresso-mid)',
-                          textAlign: 'left',
-                        }}
-                      >
-                        Giỏ Hàng
-                      </button>
+                      
+                      <Link href="/account/orders" onClick={() => setUserDropOpen(false)} style={{ display: 'block', padding: '8px 12px', fontSize: '13px', color: 'var(--espresso-mid)' }}>Đơn hàng của tôi</Link>
                       <button
                         onClick={() => {
                           setUserDropOpen(false);
@@ -379,7 +323,7 @@ export const Navbar: React.FC = () => {
                 fontFamily: 'var(--font-sans)',
                 fontSize: '13px',
                 fontWeight: 500,
-                color: 'var(--cream-base)',
+                color: '#FFFFFF',
                 backgroundColor: 'var(--copper-accent)',
                 textDecoration: 'none',
                 padding: '8px 20px',
@@ -390,7 +334,7 @@ export const Navbar: React.FC = () => {
                 lineHeight: '28px',
               }}
               onMouseEnter={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'var(--copper-light)';
+                (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'var(--espresso-mid)';
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'var(--copper-accent)';
@@ -401,46 +345,14 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* ── Mobile Controls ── */}
-          <div className="flex md:hidden" style={{ alignItems: 'center', gap: '8px' }}>
-            <button
-              id="mobile-cart-btn"
-              onClick={() => setIsCartOpen(true)}
-              aria-label="Giỏ hàng"
-              style={{
-                position: 'relative',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '6px',
-                color: isSolidNav ? 'var(--espresso-mid)' : '#FFFFFF',
-              }}
-            >
-              <ShoppingBag size={18} strokeWidth={1.5} />
-              {cartCount > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '0',
-                    right: '0',
-                    width: '15px',
-                    height: '15px',
-                    borderRadius: '9999px',
-                    backgroundColor: 'var(--copper-accent)',
-                    color: 'var(--cream-base)',
-                    fontSize: '9px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {cartCount}
-                </span>
-              )}
-            </button>
+          <div className="flex xl:hidden" style={{ alignItems: 'center', gap: '8px' }}>
+            
             <button
               id="mobile-menu-btn"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
               style={{
                 background: 'none',
                 border: 'none',
@@ -462,11 +374,13 @@ export const Navbar: React.FC = () => {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="md:hidden"
+              id="mobile-navigation"
+              className="xl:hidden"
               style={{
                 backgroundColor: 'var(--cream-base)',
                 borderBottom: '1px solid var(--cream-shadow)',
-                overflow: 'hidden',
+                overflowY: 'auto',
+                maxHeight: 'calc(100dvh - 76px)',
               }}
             >
               <nav style={{ padding: '16px var(--container-x) 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -504,6 +418,7 @@ export const Navbar: React.FC = () => {
                     <span style={{ fontFamily: 'var(--font-sans)', fontSize: '13px', color: 'var(--espresso-mid)' }}>
                       {user.name}
                     </span>
+                    <Link href="/account/orders" onClick={() => setMobileOpen(false)} className="text-sm underline">Đơn hàng của tôi</Link>
                     <button
                       onClick={() => {
                         logout();
@@ -546,7 +461,7 @@ export const Navbar: React.FC = () => {
                     fontFamily: 'var(--font-sans)',
                     fontSize: '14px',
                     fontWeight: 500,
-                    color: 'var(--cream-base)',
+                    color: '#ffffff',
                     backgroundColor: 'var(--copper-accent)',
                     textDecoration: 'none',
                     padding: '14px',

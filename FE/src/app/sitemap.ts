@@ -1,63 +1,28 @@
 import type { MetadataRoute } from 'next';
-import { getProducts, getArticles } from '@/lib/public-data';
+import { getProducts, getArticles, getCategories, getBrands } from '@/lib/public-data';
+import { absoluteUrl } from '@/lib/site';
+import { NEWS_TOPICS } from '@/lib/news-categories';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, articles] = await Promise.all([getProducts(), getArticles()]);
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: `${baseUrl}/`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/products`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/products?domain=equipment`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/products?domain=ingredients`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/news`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-  ];
-
-  const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
-    url: `${baseUrl}/products/${product.slug}`,
-    lastModified: product.createdAt ? new Date(product.createdAt) : new Date(),
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
-
-  const newsRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${baseUrl}/news/${article.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly',
-    priority: 0.65,
-  }));
-
-  return [...staticRoutes, ...productRoutes, ...newsRoutes];
+  // Do not publish a partial sitemap when the upstream fails.
+  const [products, articles, categories, brands] = await Promise.all([getProducts(), getArticles(), getCategories(), getBrands()]);
+  const routes: MetadataRoute.Sitemap = [
+    '/', '/products', '/news', '/contact', '/privacy-policy', '/terms',
+    '/chinh-sach-doi-tra', '/chinh-sach-van-chuyen',
+    '/danh-muc/equipment', '/danh-muc/ingredients',
+  ].map(path => ({ url: absoluteUrl(path) }));
+  routes.push(...NEWS_TOPICS.map(topic => ({ url: absoluteUrl(`/news/category/${topic.id}`) })));
+  routes.push(...categories.map(category => ({ url: absoluteUrl(`/danh-muc/${category.domain}/${category.code}`) })));
+  routes.push(...brands.map(brand => ({ url: absoluteUrl(`/thuong-hieu/${brand.code}`) })));
+  // Omit lastmod until the API supplies the actual last significant edit.
+  routes.push(...products.map(product => ({
+    url: absoluteUrl('/products/' + product.slug),
+    images: product.images.map(absoluteUrl),
+  })));
+  routes.push(...articles.map(article => ({
+    url: absoluteUrl('/news/' + article.slug),
+    images: [absoluteUrl(article.coverImage)],
+  })));
+  return Array.from(new Map(routes.map(route => [route.url, route])).values());
 }

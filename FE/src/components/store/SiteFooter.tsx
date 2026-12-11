@@ -6,8 +6,8 @@ import { apiRequest, errorMessage } from '@/lib/api-client';
 
 const NAV_LINKS = [
   { name: 'Giải Pháp', href: '/#pillars' },
-  { name: 'Thiết Bị', href: '/products?domain=equipment' },
-  { name: 'Hạt Cà Phê', href: '/products?domain=ingredients' },
+  { name: 'Thiết Bị', href: '/danh-muc/equipment' },
+  { name: 'Hạt Cà Phê', href: '/danh-muc/ingredients' },
   { name: 'Tin Tức', href: '/news' },
   { name: 'Liên Hệ', href: '/contact' },
 ];
@@ -47,7 +47,7 @@ export const SiteFooter: React.FC = () => {
           paddingInline: 'var(--container-x)',
           paddingBottom: '56px',
         }}
-        className="grid gap-10 grid-cols-2 lg:grid-cols-[30%_20%_25%_auto]"
+        className="grid gap-10 grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1fr)]"
       >
         {/* Col 1: Wordmark + tagline + address */}
         <div>
@@ -67,7 +67,7 @@ export const SiteFooter: React.FC = () => {
             style={{
               fontFamily: 'var(--font-sans)',
               fontSize: '13px',
-              color: 'var(--espresso-light)',
+              color: 'var(--cream-shadow)',
               lineHeight: 1.7,
               marginBottom: '20px',
               maxWidth: '240px',
@@ -79,12 +79,12 @@ export const SiteFooter: React.FC = () => {
             style={{
               fontFamily: 'var(--font-sans)',
               fontSize: '13px',
-              color: 'var(--espresso-light)',
+              color: 'var(--cream-shadow)',
               fontStyle: 'normal',
               lineHeight: 1.7,
             }}
           >
-            Hồ Chí Minh, Việt Nam
+            Nghệ An, Việt Nam
           </address>
         </div>
 
@@ -92,7 +92,7 @@ export const SiteFooter: React.FC = () => {
         <nav aria-label="Footer navigation">
           <p
             className="label-text"
-            style={{ color: 'var(--espresso-light)', marginBottom: '20px' }}
+            style={{ color: 'var(--cream-shadow)', marginBottom: '20px' }}
           >
             Điều Hướng
           </p>
@@ -124,7 +124,7 @@ export const SiteFooter: React.FC = () => {
 
         {/* Col 3: Newsletter — minimal, no card */}
         <div>
-          <p className="label-text" style={{ color: 'var(--espresso-light)', marginBottom: '20px' }}>
+          <p className="label-text" style={{ color: 'var(--cream-shadow)', marginBottom: '20px' }}>
             Nhận Cập Nhật
           </p>
           {error && <p role="alert">{error}</p>}
@@ -141,7 +141,7 @@ export const SiteFooter: React.FC = () => {
           ) : (
             <form
               onSubmit={handleSubscribe}
-              style={{ display: 'flex', borderBottom: '1px solid var(--espresso-light)' }}
+              style={{ display: 'flex', borderBottom: '1px solid var(--cream-shadow)' }}
               aria-label="Đăng ký nhận bản tin"
             >
               <input
@@ -192,12 +192,12 @@ export const SiteFooter: React.FC = () => {
 
         {/* Col 4: Contact + live status dot */}
         <div>
-          <p className="label-text" style={{ color: 'var(--espresso-light)', marginBottom: '20px' }}>
+          <p className="label-text" style={{ color: 'var(--cream-shadow)', marginBottom: '20px' }}>
             Liên Hệ
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <a
-              href="tel:0909000247"
+              href="tel:0349849996"
               style={{
                 fontFamily: 'var(--font-sans)',
                 fontSize: '13px',
@@ -212,10 +212,11 @@ export const SiteFooter: React.FC = () => {
                 (e.currentTarget as HTMLAnchorElement).style.color = 'var(--cream-shadow)';
               }}
             >
-              0909 000 247
+              0349 849 996
             </a>
+            <a href="https://zalo.me/0349849996" target="_blank" rel="noopener noreferrer" className="text-[var(--cream-shadow)] hover:text-[var(--cream-base)] text-sm py-2">Tư vấn qua Zalo · 0349 849 996</a>
             <a
-              href="mailto:hello@auracoffee.vn"
+              href="mailto:vovandung1996@gmail.com"
               style={{
                 fontFamily: 'var(--font-sans)',
                 fontSize: '13px',
@@ -230,7 +231,7 @@ export const SiteFooter: React.FC = () => {
                 (e.currentTarget as HTMLAnchorElement).style.color = 'var(--cream-shadow)';
               }}
             >
-              hello@auracoffee.vn
+              vovandung1996@gmail.com
             </a>
 
             {/* Live status dot — only permitted animate-pulse */}
@@ -256,7 +257,7 @@ export const SiteFooter: React.FC = () => {
                 style={{
                   fontFamily: 'var(--font-sans)',
                   fontSize: '12px',
-                  color: 'var(--espresso-light)',
+                  color: 'var(--cream-shadow)',
                 }}
               >
                 Hỗ trợ 24/7
@@ -285,7 +286,7 @@ export const SiteFooter: React.FC = () => {
           style={{
             fontFamily: 'var(--font-sans)',
             fontSize: '12px',
-            color: 'var(--espresso-light)',
+            color: 'var(--cream-shadow)',
           }}
         >
           © {new Date().getFullYear()} Aura Coffee Solutions. Tất cả quyền được bảo lưu.
@@ -303,7 +304,7 @@ export const SiteFooter: React.FC = () => {
               style={{
                 fontFamily: 'var(--font-sans)',
                 fontSize: '12px',
-                color: 'var(--espresso-light)',
+                color: 'var(--cream-shadow)',
                 textDecoration: 'none',
                 transition: 'color 200ms ease',
               }}
@@ -311,7 +312,7 @@ export const SiteFooter: React.FC = () => {
                 (e.currentTarget as HTMLAnchorElement).style.color = 'var(--cream-shadow)';
               }}
               onMouseLeave={(e) => {
-                (e.currentTarget as HTMLAnchorElement).style.color = 'var(--espresso-light)';
+                (e.currentTarget as HTMLAnchorElement).style.color = 'var(--cream-shadow)';
               }}
             >
               {item.name}

@@ -51,14 +51,14 @@ const server = http.createServer(async (req, res) => {
     assert.equal(orderKeys[1], orderKeys[0]);
     return json({ id: 'order-1', orderCode: 'SERVER-001', total: 1250000, status: 'Chờ xác nhận', paymentStatus: 'Chưa thanh toán' });
   }
-  if (req.url === '/api/orders/order-1' && authenticated) return json({ id: 'order-1', orderCode: 'SERVER-001', total: 1250000, status: 'Chờ xác nhận', paymentStatus: 'Chưa thanh toán' });
+  if (req.url === '/api/orders/order-1' && authenticated) return json({ id: 'order-1', orderCode: 'SERVER-001', total: 1250000, status: 'submitted', paymentStatus: 'Chưa thanh toán', createdAt: '2026-09-15T00:00:00Z', recipientName: 'Test User', email: 'admin@test.invalid', phone: '0901234567', address: 'Test address', paymentMethod: 'cod', subtotal: 1250000, discountTotal: 0, shippingFee: 0, paidAmount: 0, refundedAmount: 0, items: [{ productName: product.name, quantity: 1, unitPrice: 1250000, lineTotal: 1250000 }] });
   return json({}, 404);
 });
 async function main() {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const child = spawn(process.execPath, [path.join(root, 'node_modules/next/dist/bin/next'), 'dev', '-p', '3197'], {
     cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, API_BASE_URL: `http://127.0.0.1:${server.address().port}/api`, APP_ORIGIN: origin, NEXT_TELEMETRY_DISABLED: '1' },
+    env: { ...process.env, AURA_TEST_API_URL: `http://127.0.0.1:${server.address().port}/api`, APP_ORIGIN: origin, NEXT_TELEMETRY_DISABLED: '1' },
   });
   child.stdout.on('data', chunk => logs.push(String(chunk)));
   child.stderr.on('data', chunk => logs.push(String(chunk)));

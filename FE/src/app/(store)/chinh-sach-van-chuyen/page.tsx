@@ -1,18 +1,27 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import { withPageSeo } from '@/lib/page-seo';
+import { PageSchema } from '@/components/shared/PageSchema';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { Truck, PackageCheck, AlertCircle, Clock, ShieldCheck, Phone } from 'lucide-react';
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
+  alternates: { canonical: '/chinh-sach-van-chuyen' },
   title: 'Chính Sách Vận Chuyển & Giao Nhận | Aura Coffee Solutions',
   description: 'Chính sách vận chuyển, biểu phí và quy trình giao nhận thiết bị máy pha và hạt cà phê tại Aura Coffee Solutions.',
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo('/chinh-sach-van-chuyen', defaultMetadata);
+}
+
 export default function ChinhSachVanChuyenPage() {
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={'/chinh-sach-van-chuyen'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <PageSchema name="Chính sách vận chuyển" path="/chinh-sach-van-chuyen" />
       <Navbar />
 
       <div className="flex-1 pt-28 pb-20">
@@ -177,8 +186,8 @@ export default function ChinhSachVanChuyenPage() {
               </p>
               <div className="p-5 rounded-xl bg-[var(--cream-deep)]/50 border border-[var(--cream-shadow)] space-y-2">
                 <p className="font-medium text-[var(--espresso-ink)]">Aura Logistics & Dispatch Department</p>
-                <p>Hotline điều phối: <strong className="text-[var(--espresso-ink)]">0909 000 247</strong></p>
-                <p>Email hỗ trợ vận đơn: <strong className="text-[var(--espresso-ink)]">hello@auracoffee.vn</strong></p>
+                <p>Hotline điều phối: <strong className="text-[var(--espresso-ink)]">0349 849 996</strong></p>
+                <p>Email hỗ trợ vận đơn: <strong className="text-[var(--espresso-ink)]">vovandung1996@gmail.com</strong></p>
               </div>
             </section>
           </article>
@@ -187,9 +196,7 @@ export default function ChinhSachVanChuyenPage() {
 
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

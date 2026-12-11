@@ -1,13 +1,19 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import { SITE_URL } from '@/lib/site';
+import { withPageSeo } from '@/lib/page-seo';
 import React, { Suspense } from 'react';
-import { getProducts } from '@/lib/public-data';
+import { getProducts, getBrands } from '@/lib/public-data';
+import Link from 'next/link';
+import { PageSchema } from '@/components/shared/PageSchema';
+import { permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { CatalogClientView } from '@/components/catalog';
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const baseUrl = SITE_URL;
 
-export const metadata: Metadata = {
+const catalogMetadata: Metadata = {
   title: 'Bộ Sưu Tập Thiết Bị & Nguyên Liệu Chuẩn Atelier | Aura Coffee Solutions',
   description:
     'Tuyển chọn máy pha cà phê đa nồi hơi, máy xay chuyên nghiệp, máy rang và nguồn hạt đặc sản Cầu Đất, siro 1883 Pháp dành cho các chủ quán specialty café và chuỗi F&B.',
@@ -71,10 +77,24 @@ function CatalogLoadingSkeleton() {
   );
 }
 
-export default async function ProductsPage() {
+type ProductsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
+  const query = await searchParams;
+  return withPageSeo('/products', { ...catalogMetadata, ...(Object.keys(query).length ? { robots: { index: false, follow: true } } : {}) });
+}
+
+export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+  const query = await searchParams;
+  if (Object.keys(query).length > 0 && Object.keys(query).every(key => ['domain', 'category'].includes(key))) {
+    const domain = typeof query.domain === 'string' ? query.domain : 'equipment';
+    const category = typeof query.category === 'string' && query.category !== 'all' ? `/${encodeURIComponent(query.category)}` : '';
+    if (['equipment', 'ingredients'].includes(domain)) permanentRedirect(`/danh-muc/${domain}${category}`);
+  }
   const products = await getProducts();
+  const brands = await getBrands();
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={'/products'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <PageSchema name="Thiết Bị & Nguyên Liệu Cà Phê" path="/products" type="CollectionPage" />
       {/* Global Navigation Bar */}
       <Navbar />
 
@@ -83,6 +103,9 @@ export default async function ProductsPage() {
         <Suspense fallback={<CatalogLoadingSkeleton />}>
           <CatalogClientView products={products} />
         </Suspense>
+        <nav aria-label="Thương hiệu" className="max-w-[var(--container-max)] mx-auto px-6 md:px-12 py-8 flex flex-wrap gap-4">
+          {brands.map(brand => <Link className="border rounded-full px-4 py-3" key={brand.code} href={`/thuong-hieu/${brand.code}`}>{brand.name}</Link>)}
+        </nav>
       </div>
 
       {/* Global Footer */}
@@ -90,9 +113,7 @@ export default async function ProductsPage() {
 
       {/* Global Overlays & Modals */}
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

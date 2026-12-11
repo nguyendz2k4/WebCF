@@ -30,12 +30,12 @@ export const EmptyCatalogState: React.FC<EmptyCatalogStateProps> = ({
           <Sparkles size={20} />
         </div>
 
-        <h3
+        <h2
           className="text-2xl md:text-3xl text-[var(--espresso-ink)] font-normal mb-2"
           style={{ fontFamily: 'var(--font-serif)' }}
         >
           Không Tìm Thấy Sản Phẩm Phù Hợp
-        </h3>
+        </h2>
         <p className="text-sm text-[var(--espresso-mid)] max-w-md mx-auto mb-6 leading-relaxed">
           Hiện tại không có sản phẩm nào thỏa mãn toàn bộ tiêu chí lọc hoặc từ khóa bạn vừa nhập.
         </p>
@@ -56,12 +56,12 @@ export const EmptyCatalogState: React.FC<EmptyCatalogStateProps> = ({
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--copper-accent)] mb-2 block">
             Dịch Vụ Đặt Hàng & Tìm Nguồn Riêng · B2B Concierge Sourcing
           </span>
-          <h4
+          <h2
             className="text-2xl text-[var(--espresso-ink)] font-normal mb-3"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
             Bạn đang tìm kiếm cấu hình máy độc bản hoặc nguồn hạt đặc biệt cho dự án?
-          </h4>
+          </h2>
           <p className="text-xs md:text-sm text-[var(--espresso-mid)] leading-relaxed mb-6">
             Đội ngũ kỹ sư và Master Roaster của Aura Coffee nhận tìm nguồn, nhập khẩu chính ngạch nguyên chiếc các dòng máy hiếm và tinh chỉnh mẻ rang theo đúng phong cách quầy bar của bạn.
           </p>

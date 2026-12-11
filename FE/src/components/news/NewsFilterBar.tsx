@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { NEWS_CATEGORIES } from '@/data/news';
 import { NewsCategory } from '@/types/news';
 
@@ -20,17 +21,15 @@ export const NewsFilterBar: React.FC<NewsFilterBarProps> = ({
       {/* ── Category Pills ── */}
       <div
         className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-none"
-        role="tablist"
         aria-label="Lọc tin tức theo chủ đề"
       >
         {NEWS_CATEGORIES.map((cat) => {
           const isActive = selectedCategory === cat.id;
           return (
-            <button
+            <Link
               key={cat.id}
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onSelectCategory(cat.id as NewsCategory)}
+              href={cat.id === 'all' ? '/news' : `/news/category/${cat.id}`}
+              aria-current={isActive ? 'page' : undefined}
               className={`whitespace-nowrap px-4 py-2 rounded-full text-[13px] font-sans transition-all duration-200 cursor-pointer ${
                 isActive
                   ? 'bg-[var(--espresso-ink)] text-[var(--cream-base)] font-medium shadow-xs'
@@ -38,7 +37,7 @@ export const NewsFilterBar: React.FC<NewsFilterBarProps> = ({
               }`}
             >
               {cat.label}
-            </button>
+            </Link>
           );
         })}
       </div>

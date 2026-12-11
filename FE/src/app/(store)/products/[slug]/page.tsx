@@ -1,12 +1,18 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import ShareActions from '@/components/shared/ShareActions';
+import { SITE_URL } from '@/lib/site';
+import { withPageSeo } from '@/lib/page-seo';
 import React from 'react';
+import ProductContentView from '@/components/catalog/ProductContentView';
+import ProductGallery from '@/components/catalog/ProductGallery';
 import { headers } from 'next/headers';
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import Image from '@/components/shared/SeoImage';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast, ProductSchema } from '@/components/shared';
+import { Navbar, AuthModal, Toast, ProductSchema } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
-import { getProducts } from '@/lib/public-data';
+import { getProducts, getBrands, getCategories, getProductReviews } from '@/lib/public-data';
 import { EquipmentProduct, IngredientProduct } from '@/types/product';
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react';
 import { ProductDetailClientActions } from './ProductDetailClientActions';
@@ -28,7 +34,7 @@ interface ProductDetailPageProps {
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = (await getProducts()).find((p) => p.slug === slug);
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const baseUrl = SITE_URL;
 
   if (!product) {
     return {
@@ -42,7 +48,7 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
   const productUrl = `${baseUrl}/products/${product.slug}`;
   const primaryImage = product.images[0];
 
-  return {
+  return withPageSeo(`/products/${product.slug}`, {
     title: pageTitle,
     description: pageDescription,
     keywords: [
@@ -77,7 +83,7 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
       description: pageDescription,
       images: [primaryImage],
     },
-  };
+  });
 }
 
 
@@ -98,16 +104,18 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     (p) => p.category === product.category && p.id !== product.id
   ).slice(0, 3);
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+  const baseUrl = SITE_URL;
 
   const categoryList = isEquipment ? EQUIPMENT_CATEGORIES : INGREDIENT_CATEGORIES;
   const categoryItem = categoryList.find((c) => c.slug === product.category);
-  const categoryLabel = categoryItem ? categoryItem.label : product.category;
+  const [brands, categories, reviews] = await Promise.all([getBrands(), getCategories(), getProductReviews(product.id)]);
+  const categoryLabel = categories.find(item => item.domain === product.domain && item.code === product.category)?.name ?? categoryItem?.label ?? product.category;
+  const brand = brands.find(item => item.name === product.brand);
 
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={`/products/${product.slug}`}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
       {/* Schema.org Structured Data */}
-      <ProductSchema product={product} siteUrl={baseUrl} nonce={(await headers()).get('x-nonce') ?? ''} />
+      <ProductSchema categoryName={categoryLabel} reviews={reviews} product={product} siteUrl={baseUrl} nonce={(await headers()).get('x-nonce') ?? ''} />
 
       <Navbar />
 
@@ -120,14 +128,14 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
             </Link>
             <span aria-hidden="true">/</span>
             <Link
-              href={`/products?domain=${product.domain}`}
+              href={`/danh-muc/${product.domain}`}
               className="hover:text-[var(--espresso-ink)] transition-colors"
             >
               {isEquipment ? 'Thiết Bị Cà Phê' : 'Nguyên Liệu Pha Chế'}
             </Link>
             <span aria-hidden="true">/</span>
             <Link
-              href={`/products?domain=${product.domain}&category=${product.category}`}
+              href={`/danh-muc/${product.domain}/${product.category}`}
               className="hover:text-[var(--espresso-ink)] transition-colors"
             >
               {categoryLabel}
@@ -140,7 +148,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
           {/* Back Button */}
           <Link
-            href={`/products?domain=${product.domain}`}
+            href={`/danh-muc/${product.domain}`}
             className="inline-flex items-center gap-2 text-xs text-[var(--espresso-mid)] hover:text-[var(--copper-accent)] transition-colors mb-6 font-medium"
           >
             <ArrowLeft size={14} />
@@ -149,45 +157,13 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
           {/* Product Detail Main Hero Split */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 pb-16 border-b border-[var(--cream-shadow)]">
-            {/* Left Media (7 Cols) */}
-            <div className="lg:col-span-7 space-y-4">
-              <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden bg-[var(--cream-deep)] border border-[var(--cream-shadow)] shadow-sm">
-                <Image
-                  src={product.images[0]}
-                  alt={`${product.brand} - ${product.name} chính hãng tại Aura Coffee`}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  className="object-cover"
-                />
-              </div>
-
-              {/* Secondary thumbnails if available */}
-              {product.images.length > 1 && (
-                <div className="grid grid-cols-3 gap-3">
-                  {product.images.map((imgUrl, idx) => (
-                    <div
-                      key={idx}
-                      className="relative aspect-4/3 rounded-xl overflow-hidden bg-[var(--cream-deep)] border border-[var(--cream-shadow)] cursor-pointer"
-                    >
-                      <Image
-                        src={imgUrl}
-                        alt={`${product.name} - Ảnh chi tiết góc máy ${idx + 1}`}
-                        fill
-                        sizes="20vw"
-                        className="object-cover hover:scale-105 transition-transform"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <div className="lg:col-span-7"><ProductGallery images={product.images} name={product.name} /></div>
 
             {/* Right Procurement Ledger (5 Cols) */}
             <div className="lg:col-span-5 flex flex-col justify-between">
               <div>
                 <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--copper-accent)] mb-2">
-                  {product.brand}
+                  {brand ? <Link href={`/thuong-hieu/${brand.code}`}>{product.brand}</Link> : product.brand}
                 </span>
 
                 <h1
@@ -200,7 +176,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                 {/* Pricing Block */}
                 <div className="p-4 rounded-xl bg-[var(--cream-deep)] border border-[var(--cream-shadow)] mb-6">
                   <span className="block text-[11px] uppercase tracking-wider text-[var(--espresso-light)]">
-                    {product.priceType === 'from' ? 'Giá tham khảo từ' : 'Giá niêm yết chính hãng B2B'}
+                    {product.priceType === 'from' ? 'Giá tham khảo từ' : 'Giá tham khảo'}
                   </span>
                   <div className="flex items-baseline justify-between mt-1">
                     <span
@@ -224,6 +200,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
                 {/* Client Interactive Actions */}
                 <ProductDetailClientActions product={product} />
+                <ShareActions title={product.name} url={`${baseUrl}/products/${product.slug}`} />
               </div>
 
               {/* Trust Badges */}
@@ -273,6 +250,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                       <span className="font-medium text-[var(--espresso-ink)] text-right">{eq.specs.boilerCapacity}</span>
                     </div>
                   )}
+                  {[["Loại bơm / áp suất", eq.specs.pump], ["Năng suất pha", eq.specs.dailyCapacity]].map(([label, value]) => value && (
+                    <div key={label} className="py-3.5 flex justify-between gap-6">
+                      <span className="text-[var(--espresso-light)] shrink-0">{label}</span>
+                      <span className="font-medium text-[var(--espresso-ink)] text-right">{value}</span>
+                    </div>
+                  ))}
                   {eq.specs.power && (
                     <div className="py-3.5 flex justify-between">
                       <span className="text-[var(--espresso-light)]">Công suất điện</span>
@@ -350,6 +333,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                       <span className="font-medium text-[var(--espresso-ink)]">{ing.packaging.unitSize}</span>
                     </div>
                   )}
+                  {ing.packaging.caseSize && (
+                    <div className="py-3.5 flex justify-between gap-6">
+                      <span className="text-[var(--espresso-light)] shrink-0">Quy cách thùng</span>
+                      <span className="font-medium text-[var(--espresso-ink)] text-right">{ing.packaging.caseSize}</span>
+                    </div>
+                  )}
                   {ing.shelfLife && (
                     <div className="py-3.5 flex justify-between gap-6">
                       <span className="text-[var(--espresso-light)] shrink-0">Hạn sử dụng</span>
@@ -361,8 +350,10 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
             </div>
           </div>
 
+          <ProductContentView content={product.content} />
+
           {/* Quality Lab Reviews Section */}
-          <ProductReviewsSection product={product} />
+          <ProductReviewsSection initialReviews={reviews} product={product} />
 
           {/* FAQ Section */}
           <ProductFAQSection />
@@ -374,14 +365,14 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
           {relatedProducts.length > 0 && (
             <div className="pt-16">
               <div className="flex items-center justify-between mb-8">
-                <h3
+                <h2
                   className="text-2xl text-[var(--espresso-ink)] font-normal"
                   style={{ fontFamily: 'var(--font-serif)' }}
                 >
                   Sản Phẩm Cùng Danh Mục
-                </h3>
+                </h2>
                 <Link
-                  href={`/products?domain=${product.domain}&category=${product.category}`}
+                  href={`/danh-muc/${product.domain}/${product.category}`}
                   className="text-xs text-[var(--copper-accent)] hover:text-[var(--copper-light)] font-medium transition-colors"
                 >
                   Xem tất cả →
@@ -407,12 +398,12 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--espresso-light)] mb-1">
                       {p.brand}
                     </span>
-                    <h4
+                    <h3
                       className="text-base text-[var(--espresso-ink)] font-normal group-hover:text-[var(--copper-accent)] transition-colors line-clamp-1 mb-2"
                       style={{ fontFamily: 'var(--font-serif)' }}
                     >
                       {p.name}
-                    </h4>
+                    </h3>
                     <span
                       className="text-sm text-[var(--espresso-ink)] font-normal"
                       style={{ fontFamily: 'var(--font-serif)' }}
@@ -432,9 +423,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }
+

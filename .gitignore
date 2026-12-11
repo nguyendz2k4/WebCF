@@ -18,3 +18,24 @@
 
 # TypeScript incremental cache
 *.tsbuildinfo
+
+# Images uploaded through the local admin UI
+FE/.data/uploads/
+
+# Isolated staging artifacts, database backups, and local key rings
+output/security-staging/
+*.bak
+*.trn
+
+# Local database, including SQLite journals and migration staging files
+*.sqlite
+*.sqlite-*
+*.sqlite.*.tmp
+*.sqlite.*.tmp-*
+
+# Cloudflare build output, local bindings and credentials
+FE/.open-next/
+FE/.wrangler/
+FE/.dev.vars*
+!FE/.dev.vars.example
+FE/.data/

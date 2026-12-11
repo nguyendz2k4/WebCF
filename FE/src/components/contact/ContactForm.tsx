@@ -70,7 +70,7 @@ export const ContactForm: React.FC = () => {
     } else {
       const phoneRegex = /^(?:\+?84|0)[35789][0-9]{8}$/;
       if (!phoneRegex.test(formData.phone.replace(/\s+/g, ''))) {
-        newErrors.phone = 'Số điện thoại không hợp lệ (ví dụ: 0909 000 247).';
+        newErrors.phone = 'Số điện thoại không hợp lệ (ví dụ: 0349 849 996).';
       }
     }
 
@@ -293,7 +293,7 @@ export const ContactForm: React.FC = () => {
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="0909 000 247"
+              placeholder="0349 849 996"
               aria-required="true"
               aria-invalid={Boolean(errors.phone)}
               aria-describedby={errors.phone ? 'phone-error' : undefined}

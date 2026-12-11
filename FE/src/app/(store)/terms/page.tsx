@@ -1,18 +1,27 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import { withPageSeo } from '@/lib/page-seo';
+import { PageSchema } from '@/components/shared/PageSchema';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { FileText, AlertCircle, ShoppingBag, ShieldCheck, Scale, Phone } from 'lucide-react';
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
+  alternates: { canonical: '/terms' },
   title: 'Điều Khoản Dịch Vụ | Aura Coffee Solutions',
   description: 'Quy định và điều khoản sử dụng dịch vụ, đặt hàng thiết bị và nguyên liệu cà phê tại Aura Coffee Solutions.',
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo('/terms', defaultMetadata);
+}
+
 export default function TermsPage() {
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={'/terms'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <PageSchema name="Điều khoản sử dụng" path="/terms" />
       <Navbar />
 
       <div className="flex-1 pt-28 pb-20">
@@ -63,7 +72,7 @@ export default function TermsPage() {
                 </h2>
               </div>
               <p>
-                Aura Coffee Solutions cung cấp nền tảng số giới thiệu giải pháp quầy bar thương mại, thông số kỹ thuật máy pha, máy xay, máy rang cà phê cao cấp và danh mục nguyên liệu hạt specialty. Website hỗ trợ khách hàng lên dự toán, thêm vào giỏ hàng và gửi yêu cầu đặt hàng tới bộ phận kinh doanh.
+                Aura Coffee Solutions cung cấp website giới thiệu giải pháp quầy bar, thiết bị và nguyên liệu cà phê. Khách hàng gửi biểu mẫu liên hệ để nhận tư vấn và báo giá từ bộ phận kinh doanh. Website không tiếp nhận thanh toán trực tuyến.
               </p>
             </section>
 
@@ -103,7 +112,7 @@ export default function TermsPage() {
                 </h2>
               </div>
               <p>
-                Đơn hàng quý khách tạo lập trên website đóng vai trò là <strong>yêu cầu đặt hàng</strong>. Hợp đồng mua bán chỉ chính thức phát sinh hiệu lực sau khi nhân viên kinh doanh của Aura Coffee Solutions liên hệ xác thực tồn kho, điều kiện địa điểm lắp đặt và thỏa thuận phương thức thanh toán chuyển khoản / COD.
+                Biểu mẫu trên website là <strong>yêu cầu tư vấn</strong>, không phải xác nhận mua hàng hoặc thanh toán. Nhân viên sẽ liên hệ để trao đổi sản phẩm, báo giá, điều kiện lắp đặt và các thỏa thuận phù hợp với nhu cầu của quý khách.
               </p>
               <div className="p-4 rounded-xl bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-xs sm:text-sm text-[var(--espresso-mid)]">
                 <strong className="text-[var(--espresso-ink)] block mb-1">Thời hạn hủy đơn hoặc điều chỉnh đơn hàng:</strong>
@@ -169,9 +178,9 @@ export default function TermsPage() {
               </p>
               <div className="p-5 rounded-xl bg-[var(--cream-deep)]/50 border border-[var(--cream-shadow)] space-y-2">
                 <p className="font-medium text-[var(--espresso-ink)]">Aura Coffee Solutions</p>
-                <p>Hồ Chí Minh, Việt Nam</p>
-                <p>Hotline tư vấn: <strong className="text-[var(--espresso-ink)]">0909 000 247</strong></p>
-                <p>Email liên hệ: <strong className="text-[var(--espresso-ink)]">hello@auracoffee.vn</strong></p>
+                <p>Nghệ An, Việt Nam</p>
+                <p>Hotline tư vấn: <strong className="text-[var(--espresso-ink)]">0349 849 996</strong></p>
+                <p>Email liên hệ: <strong className="text-[var(--espresso-ink)]">vovandung1996@gmail.com</strong></p>
               </div>
             </section>
           </article>
@@ -180,9 +189,7 @@ export default function TermsPage() {
 
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

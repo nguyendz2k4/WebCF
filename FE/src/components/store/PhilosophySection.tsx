@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import * as motion from 'framer-motion/m';
 
 const QUOTE = 'Một tách cà phê hoàn hảo không đến từ may mắn. Đó là bản giao hưởng giữa độ cao của vùng đất Cầu Đất, biểu đồ nhiệt chuẩn xác từng giây, và cỗ máy được hiệu chỉnh đến từng phần mười bar áp suất.';
 
@@ -90,7 +90,7 @@ export const PhilosophySection: React.FC = () => {
             letterSpacing: '0.04em',
           }}
         >
-          — Aura Coffee, Hồ Chí Minh
+          — Aura Coffee, Nghệ An
         </motion.p>
       </div>
     </section>

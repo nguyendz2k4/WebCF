@@ -1,4 +1,10 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import { withPageSeo } from '@/lib/page-seo';
 import React from 'react';
+import type { Metadata } from 'next';
+import { SITE_URL } from '@/lib/site';
+import { JsonLd } from '@/components/shared/JsonLd';
+const defaultMetadata: Metadata = { alternates: { canonical: '/' } };
 import {
   Hero,
   PhilosophySection,
@@ -12,11 +18,20 @@ import {
   ContactSection,
   SiteFooter,
 } from '@/components/store';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo('/', defaultMetadata);
+}
 
 export default function Home() {
   return (
-    <main style={{ minHeight: '100vh' }}>
+    <PageSeoMedia path={'/'}><main style={{ minHeight: '100vh' }}>
+      <JsonLd data={{ '@context': 'https://schema.org', '@graph': [
+        { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Aura Coffee Solutions', url: SITE_URL,
+          telephone: '+84349849996', sameAs: ['https://zalo.me/0349849996'], contactPoint: { '@type': 'ContactPoint', telephone: '+84349849996', contactType: 'customer service', availableLanguage: 'Vietnamese' } },
+        { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: 'Aura Coffee Solutions', url: SITE_URL, inLanguage: 'vi-VN', publisher: { '@id': `${SITE_URL}/#organization` } },
+      ] }} />
       {/* ── Global Overlay Navigation ── */}
       <Navbar />
 
@@ -55,9 +70,7 @@ export default function Home() {
 
       {/* ── Global Overlays ── */}
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

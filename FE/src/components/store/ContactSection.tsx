@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import * as motion from 'framer-motion/m';
 
 export const ContactSection: React.FC = () => {
   return (
@@ -94,7 +94,7 @@ export const ContactSection: React.FC = () => {
           }}
         >
           <a
-            href="tel:0909000247"
+            href="tel:0349849996"
             id="contact-cta"
             style={{
               fontFamily: 'var(--font-sans)',
@@ -121,7 +121,7 @@ export const ContactSection: React.FC = () => {
           </a>
 
           <a
-            href="tel:0909000247"
+            href="tel:0349849996"
             id="contact-phone"
             style={{
               fontFamily: 'var(--font-sans)',
@@ -144,7 +144,7 @@ export const ContactSection: React.FC = () => {
               (e.currentTarget as HTMLAnchorElement).style.borderBottomColor = 'transparent';
             }}
           >
-            0909 000 247
+            0349 849 996
           </a>
         </motion.div>
       </div>

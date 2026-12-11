@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import { CoffeeBean } from '@/types';
-import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import { useInquiry } from '@/stores/InquiryContext';
+import * as motion from 'framer-motion/m';
+import { AnimatePresence } from 'framer-motion';
+import Image from '@/components/shared/SeoImage';
 
 const COFFEE_BEANS: CoffeeBean[] = [
   {
@@ -78,10 +79,10 @@ const COFFEE_BEANS: CoffeeBean[] = [
 ];
 
 export const BeansSelection: React.FC = () => {
-  const router = useRouter();
+  const openInquiry = useInquiry();
   const [activeBeanId, setActiveBeanId] = useState<string>(COFFEE_BEANS[0].id);
 
-  const handleAddBean = (_bean: CoffeeBean) => router.push('/products?domain=ingredients&category=coffee-beans');
+  const handleContact = (bean: CoffeeBean) => openInquiry({ name: bean.name, domain: 'ingredients' });
 
   return (
     <section
@@ -104,6 +105,7 @@ export const BeansSelection: React.FC = () => {
           alt=""
           fill
           style={{ objectFit: 'cover', opacity: 0.15 }}
+          quality={50}
           sizes="100vw"
         />
       </div>
@@ -145,7 +147,6 @@ export const BeansSelection: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
           }}
           className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
           role="list"
@@ -235,9 +236,9 @@ export const BeansSelection: React.FC = () => {
                   id={`bean-add-${bean.id}`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleAddBean(bean);
+                    handleContact(bean);
                   }}
-                  aria-label="Xem danh mục hạt cà phê"
+                  aria-label={`Liên hệ tư vấn ${bean.name}`}
                   style={{
                     fontFamily: 'var(--font-sans)',
                     fontSize: '12px',
@@ -259,7 +260,7 @@ export const BeansSelection: React.FC = () => {
                     (e.currentTarget as HTMLButtonElement).style.borderBottomColor = 'transparent';
                   }}
                 >
-                  Xem Hạt Cà Phê Đang Bán
+                  Liên hệ tư vấn
                 </button>
               </motion.div>
             );
@@ -288,10 +289,9 @@ export const BeansSelection: React.FC = () => {
                   style={{
                     padding: '32px 0',
                     display: 'grid',
-                    gridTemplateColumns: '1fr 1fr 1fr 1fr',
                     gap: '32px',
                   }}
-                  className="grid-cols-2 lg:grid-cols-4"
+                  className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   {[
                     { label: 'Vùng trồng', value: bean.subRegion },

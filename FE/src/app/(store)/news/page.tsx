@@ -1,11 +1,16 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import BreadcrumbTrail from '@/components/shared/BreadcrumbTrail';
+import { withPageSeo } from '@/lib/page-seo';
 import React from 'react';
+import { PageSchema } from '@/components/shared/PageSchema';
 import { getArticles } from '@/lib/public-data';
 import type { Metadata } from 'next';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { NewsClientView } from '@/components/news';
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
+  alternates: { canonical: '/news' },
   title: 'Tin Tức & Thị Trường Cà Phê | Aura Coffee Journal',
   description:
     'Cập nhật thông tin sản phẩm mới, phân tích biến động thị trường F&B specialty coffee, cẩm nang kỹ thuật barista và bí quyết vận hành quầy bar chuẩn atelier.',
@@ -19,16 +24,22 @@ export const metadata: Metadata = {
   ],
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo('/news', defaultMetadata);
+}
+
 export default async function NewsPage() {
   const articles = await getArticles();
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={'/news'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <PageSchema name="Tin Tức & Thị Trường Cà Phê" path="/news" type="CollectionPage" />
       {/* ── Global Header Navigation ── */}
       <Navbar />
 
       {/* ── Page Content Container ── */}
       <div className="flex-1 pt-28 pb-20">
         <div className="max-w-[var(--container-max)] mx-auto px-6 md:px-12">
+          <BreadcrumbTrail current="Tin Tức & Thị Trường Cà Phê" />
           {/* ── Editorial Header ── */}
           <header className="max-w-3xl mb-12">
             <div className="flex items-center gap-2 mb-3">
@@ -55,9 +66,7 @@ export default async function NewsPage() {
 
       {/* ── Global Overlays ── */}
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

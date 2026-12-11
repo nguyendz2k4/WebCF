@@ -166,3 +166,76 @@
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--copper-accent); }
+
+.article-rich-content { line-height: 1.8; overflow-wrap: anywhere; min-width: 0; }
+.article-rich-content > * + * { margin-top: 1em; }
+.article-rich-content h3 { font-size: 1.5rem; scroll-margin-top: 7rem; }
+.article-rich-content h4 { font-size: 1.25rem; scroll-margin-top: 7rem; }
+.article-rich-content ul { list-style: disc; padding-left: 1.5em; }
+.article-rich-content ol { list-style: decimal; padding-left: 1.5em; }
+.article-rich-content a { text-decoration: underline; text-underline-offset: 3px; }
+.article-rich-content blockquote { border-left: 3px solid var(--copper-accent); padding-left: 1em; font-style: italic; }
+.article-rich-content table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.article-rich-content th, .article-rich-content td { min-width: 7rem; border: 1px solid #a39789; padding: .6em; vertical-align: top; }
+.article-rich-content th { font-weight: 600; }
+
+@media print {
+  @page { size: A4; margin: 15mm; }
+  body:has(.order-document) { background: white !important; color: black !important; }
+  body:has(.order-document) #navbar,
+  body:has(.order-document) footer,
+  body:has(.order-document) [role="dialog"],
+  body:has(.order-document) [role="status"] { display: none !important; }
+  body:has(.order-document) main,
+  body:has(.order-document) main > div { padding: 0 !important; min-height: 0 !important; }
+  .order-document-page { padding: 0 !important; max-width: none !important; }
+  .order-document { border: 0 !important; padding: 0 !important; }
+  .order-document .overflow-x-auto { overflow: visible !important; }
+  .order-document table { table-layout: fixed; }
+  .order-document th:first-child { width: 40%; }
+  .order-document tr, .order-document dl { break-inside: avoid; }
+  .order-document thead { display: table-header-group; }
+}
+
+/* Responsive storefront: columns must fit the viewport before clipping effects. */
+.store-hero {
+  display: flex;
+  align-items: flex-end;
+  min-height: 100svh;
+  padding: 120px var(--container-x) max(40px, 8svh);
+}
+
+.store-hero-copy {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.process-panel { flex: 0 0 75vw; }
+
+#footer > div > div { min-width: 0; overflow-wrap: anywhere; }
+
+#mobile-menu-btn, #mobile-cart-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .process-panel { flex-basis: 90vw; }
+  :root {
+    --container-x: clamp(20px, 5vw, 32px);
+    --section-y: 56px;
+    --section-y-lg: 72px;
+  }
+
+  .store-hero {
+    min-height: min(820px, 100svh);
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+
+  /* Prevent iOS focus zoom while leaving user pinch zoom available. */
+  input, select, textarea { font-size: 16px; }
+}

@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import * as motion from 'framer-motion/m';
+import { AnimatePresence } from 'framer-motion';
 
 interface ModelOption {
   id: string;
@@ -182,11 +183,10 @@ export const ProjectBuilder: React.FC = () => {
           marginInline: 'auto',
           paddingInline: 'var(--container-x)',
           display: 'grid',
-          gridTemplateColumns: '1fr 1px 1fr',
           gap: '0',
           alignItems: 'start',
         }}
-        className="grid-cols-1 lg:grid-cols-[1fr_1px_1fr]"
+        className="grid-cols-1 lg:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]"
       >
         {/* ── Left: Input controls ── */}
         <motion.div
@@ -194,8 +194,7 @@ export const ProjectBuilder: React.FC = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          style={{ paddingRight: 'clamp(24px, 4vw, 64px)', paddingBottom: '0' }}
-          className="pr-0 pb-8 lg:pr-16"
+          className="min-w-0 pb-8 lg:pb-0 lg:pr-16"
         >
           <p className="label-text" style={{ marginBottom: '16px' }}>
             Cấu Hình Giải Pháp
@@ -299,8 +298,7 @@ export const ProjectBuilder: React.FC = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.9, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          style={{ paddingLeft: 'clamp(24px, 4vw, 64px)' }}
-          className="pl-0 pt-8 lg:pl-16 lg:pt-0"
+          className="min-w-0 pt-8 lg:pl-16 lg:pt-0"
         >
           <p className="label-text" style={{ marginBottom: '32px' }}>
             Đề Xuất Cho Bạn

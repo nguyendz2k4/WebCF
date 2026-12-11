@@ -4,7 +4,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { errorMessage } from '@/lib/api-client';
 import { useApp } from '@/stores/AppContext';
 import { X, Lock, Mail, User as UserIcon, Store } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import * as motion from 'framer-motion/m';
+import { AnimatePresence } from 'framer-motion';
+import LoginSecurityFields, { RecoveryCodes } from './LoginSecurityFields';
+import { securityFields, type LoginSecurity } from '@/lib/login-security';
 
 const fieldStyle: React.CSSProperties = {
   width: '100%',
@@ -27,10 +30,40 @@ export const AuthModal: React.FC = () => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [shopName, setShopName] = useState('');
+  const [challenge, setChallenge] = useState<LoginSecurity | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  useEffect(() => { setChallenge(null); setCodes(null); }, [isAuthModalOpen, authModalMode]);
 
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const lock = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isAuthModalOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusable = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]',
+    ) ?? []).filter(element => element.getClientRects().length > 0);
+    (focusable()[0] ?? dialogRef.current)?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setIsAuthModalOpen(false); return; }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      const first = items[0]; const last = items[items.length - 1];
+      if (!first) { event.preventDefault(); dialogRef.current?.focus(); return; }
+      if (!dialogRef.current?.contains(document.activeElement)) { event.preventDefault(); first.focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = overflow;
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [isAuthModalOpen, setIsAuthModalOpen]);
   useEffect(() => { if (!isAuthModalOpen) { setPassword(''); setError(''); } }, [isAuthModalOpen]);
   if (!isAuthModalOpen) return null;
 
@@ -39,7 +72,12 @@ export const AuthModal: React.FC = () => {
     if (lock.current) return;
     lock.current = true; setSubmitting(true); setError('');
     try {
-      if (authModalMode === 'login') await login({ email: email.trim(), password });
+      if (authModalMode === 'login') {
+        const result = await login({ email: email.trim(), password, ...securityFields(new FormData(e.currentTarget as HTMLFormElement), challenge) });
+        if (result.requiresMfa || result.requiresPasswordChange) { setChallenge(previous => ({ ...previous, ...result, setupToken: result.setupToken ?? previous?.setupToken, sharedKey: result.sharedKey ?? previous?.sharedKey })); return; }
+        if (result.recoveryCodes?.length) setCodes(result.recoveryCodes);
+        setChallenge(null);
+      }
       else await register({ email: email.trim(), password, name: name.trim(), shopName: shopName.trim() });
       setPassword('');
     } catch (error) { setError(errorMessage(error)); }
@@ -75,6 +113,8 @@ export const AuthModal: React.FC = () => {
 
         {/* Modal Window — cream surface */}
         <motion.div
+          ref={dialogRef}
+          tabIndex={-1}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
@@ -192,7 +232,7 @@ export const AuthModal: React.FC = () => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {codes ? <RecoveryCodes codes={codes} onDone={() => { setCodes(null); setIsAuthModalOpen(false); }} /> : <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {authModalMode === 'register' && (
               <>
                 <div>
@@ -317,7 +357,7 @@ export const AuthModal: React.FC = () => {
                 <input
                   id="auth-password"
                   type="password"
-                  minLength={authModalMode === "register" ? 12 : 1}
+                  minLength={authModalMode === "register" ? 8 : 1}
                   maxLength={128}
                   autoComplete={authModalMode === "login" ? "current-password" : "new-password"}
                   required
@@ -329,6 +369,9 @@ export const AuthModal: React.FC = () => {
               </div>
             </div>
 
+            <LoginSecurityFields challenge={challenge} />
+            {challenge && <button type="button" onClick={() => setChallenge(null)}>Bắt đầu xác minh lại</button>}
+            {authModalMode === 'register' && <small>Mật khẩu 8–128 ký tự, ít nhất 5 ký tự khác nhau; tránh chuỗi phổ biến và tên cửa hàng.</small>}
             {error && <p role="alert" style={{ color: "#a12424" }}>{error}</p>}
             <button
               disabled={submitting}
@@ -357,7 +400,7 @@ export const AuthModal: React.FC = () => {
             >
               {submitting ? 'Đang xử lý…' : authModalMode === 'login' ? 'Đăng Nhập & Tiếp Tục' : 'Tạo Tài Khoản'}
             </button>
-          </form>
+          </form>}
         </motion.div>
       </div>
     </AnimatePresence>

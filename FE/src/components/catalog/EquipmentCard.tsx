@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
+import Image from '@/components/shared/SeoImage';
 import Link from 'next/link';
-import { Eye, Plus, Zap, Check } from 'lucide-react';
+import { Eye, MessageCircle, Check } from 'lucide-react';
 import { EquipmentProduct } from '@/types/product';
-import { useApp } from '@/stores/AppContext';
+import { useInquiry } from '@/stores/InquiryContext';
 
 interface EquipmentCardProps {
   product: EquipmentProduct;
@@ -18,38 +18,13 @@ export const EquipmentCard: React.FC<EquipmentCardProps> = ({
   onOpenQuickSpec,
   view = 'grid',
 }) => {
-  const { addToCart, buyNow } = useApp();
+  const openInquiry = useInquiry();
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addToCart({
-      id: product.id,
-      title: product.name,
-      category: 'equipment',
-      price: product.price,
-      formattedPrice: product.formattedPrice,
-      image: product.images[0],
-      subtitle: product.brand,
-      specs: product.specs.boiler ? `${product.specs.groups || 1}G · ${product.specs.power}` : undefined,
-      quantity: 1,
-    });
-  };
 
-  const handleBuyNow = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    buyNow({
-      id: product.id,
-      title: product.name,
-      category: 'equipment',
-      price: product.price,
-      formattedPrice: product.formattedPrice,
-      image: product.images[0],
-      subtitle: product.brand,
-      specs: product.specs.boiler ? `${product.specs.groups || 1}G · ${product.specs.power}` : undefined,
-      quantity: 1,
-    });
+
+  const handleContact = (event?: React.MouseEvent) => {
+    event?.preventDefault(); event?.stopPropagation();
+    openInquiry(product);
   };
 
   // Build spec summary string
@@ -140,22 +115,15 @@ export const EquipmentCard: React.FC<EquipmentCardProps> = ({
             </div>
 
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
-              >
-                <Plus size={14} />
-                <span>Thêm vào Giỏ Hàng</span>
-              </button>
+              
 
               <button
                 type="button"
-                onClick={handleBuyNow}
+                onClick={handleContact}
                 className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-semibold bg-[var(--copper-accent)] text-white hover:bg-[var(--copper-light)] shadow-xs transition-colors cursor-pointer"
               >
-                <Zap size={14} />
-                <span>Mua Ngay</span>
+                <MessageCircle size={14} />
+                <span>Liên hệ tư vấn</span>
               </button>
             </div>
           </div>
@@ -249,23 +217,16 @@ export const EquipmentCard: React.FC<EquipmentCardProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
-            >
-              <Plus size={13} />
-              <span>+ Giỏ Hàng</span>
-            </button>
+          <div className="grid grid-cols-1 gap-2">
+            
 
             <button
               type="button"
-              onClick={handleBuyNow}
+              onClick={handleContact}
               className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--copper-accent)] text-white hover:bg-[var(--copper-light)] shadow-xs transition-colors cursor-pointer"
             >
-              <Zap size={13} />
-              <span>Mua Ngay</span>
+              <MessageCircle size={13} />
+              <span>Liên hệ tư vấn</span>
             </button>
           </div>
         </div>

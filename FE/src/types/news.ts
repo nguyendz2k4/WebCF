@@ -1,3 +1,4 @@
+import type { ArticleSection } from '@/lib/article-content';
 export type NewsCategory = 'all' | 'new-products' | 'market-trends' | 'barista-tech';
 
 export interface NewsArticle {
@@ -18,16 +19,7 @@ export interface NewsArticle {
   featured?: boolean;
   content: {
     leadParagraph: string;
-    sections: {
-      heading?: string;
-      body: string[];
-      pullQuote?: string;
-      keyPoints?: string[];
-      image?: {
-        url: string;
-        caption: string;
-      };
-    }[];
+    sections: ArticleSection[];
   };
   tags: string[];
 }

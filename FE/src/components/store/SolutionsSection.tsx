@@ -3,7 +3,7 @@
 import React from 'react';
 import { SolutionPackage } from '@/types';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import * as motion from 'framer-motion/m';
 
 const PACKAGES: SolutionPackage[] = [
   {
@@ -105,7 +105,6 @@ export const SolutionsSection: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
           }}
           className="grid-cols-1 lg:grid-cols-3"
         >

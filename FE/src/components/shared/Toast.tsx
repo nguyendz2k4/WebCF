@@ -3,7 +3,8 @@
 import React from 'react';
 import { useApp } from '@/stores/AppContext';
 import { CheckCircle2, ShoppingBag, Info, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import * as motion from 'framer-motion/m';
+import { AnimatePresence } from 'framer-motion';
 
 export const Toast: React.FC = () => {
   const { toasts, removeToast } = useApp();

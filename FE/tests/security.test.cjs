@@ -49,6 +49,11 @@ test('production CSP requires a nonce and forbids inline script handlers / eval'
   assert.ok(contentSecurityPolicy('dev', true).includes('unsafe-eval'));
 });
 test('gateway has no open proxy or generic payment/order mutation surface', () => {
+  assert.equal(allowedBackendRoute('admin/seo', 'GET'), true);
+  assert.equal(allowedBackendRoute('admin/seo', 'PUT'), true);
+  for (const method of ['POST', 'DELETE', 'PATCH']) assert.equal(allowedBackendRoute('admin/seo', method), false);
+  assert.equal(allowedBackendQuery('admin/seo', 'GET', new URLSearchParams('page=2&pageSize=20')), true);
+  assert.equal(allowedBackendQuery('admin/seo', 'GET', new URLSearchParams('url=https://evil.test')), false);
   for (const route of ['https://evil.test', '../auth/me', 'admin/payments', 'admin/orders/id', 'admin/products/../me', 'admin/products/x/y', 'auth/me?admin=true']) assert.equal(allowedBackendRoute(route, 'POST'), false);
   assert.equal(allowedBackendRoute('admin/payments/id', 'PUT'), false);
   assert.equal(allowedBackendRoute('admin/orders/id', 'DELETE'), false);
@@ -60,12 +65,15 @@ test('gateway has no open proxy or generic payment/order mutation surface', () =
   assert.equal(allowedBackendQuery('admin/products', 'GET', new URLSearchParams('page=2&pageSize=100')), true);
   for (const query of ['page=0', 'pageSize=101', 'url=https://evil.test', 'page=1&page=2']) assert.equal(allowedBackendQuery('admin/products', 'GET', new URLSearchParams(query)), false);
   assert.equal(allowedBackendRoute('auth/logout', 'GET'), false);
-  assert.equal(allowedBackendRoute('checkout/quote', 'POST'), true);
+  for (const route of ['checkout/quote', 'orders', 'cart/items']) assert.equal(allowedBackendRoute(route, 'POST'), false);
+  assert.equal(allowedBackendRoute('cart', 'GET'), false);
+  assert.equal(allowedBackendRoute('orders', 'GET'), true);
+  assert.equal(allowedBackendRoute('contacts', 'POST'), true);
 });
 test('only session cookies are relayed and security attributes cannot be weakened', () => {
-  assert.equal(sessionCookies('role=admin; .AspNetCore.Identity.Application=opaque; theme=dark; .AspNetCore.Identity.ApplicationC1=chunk'), '.AspNetCore.Identity.Application=opaque; .AspNetCore.Identity.ApplicationC1=chunk');
+  assert.equal(sessionCookies('role=admin; .Aura.Store.Session=opaque; theme=dark; .Aura.Store.SessionC1=chunk'), '.AspNetCore.Identity.Application=opaque; .AspNetCore.Identity.ApplicationC1=chunk');
   const cookie = secureSessionCookie('.AspNetCore.Identity.Application=x; Domain=evil.test; Path=/evil; SameSite=None', true);
-  assert.equal(cookie, '.AspNetCore.Identity.Application=x; Path=/; HttpOnly; SameSite=Lax; Secure');
+  assert.equal(cookie, '.Aura.Store.Session=x; Path=/; HttpOnly; SameSite=Lax; Secure');
   assert.equal(secureSessionCookie('role=admin; Path=/', true), null);
   assert.ok(secureSessionCookie('.AspNetCore.Identity.Application=; Max-Age=0', true).includes('Max-Age=0'));
 });
@@ -91,5 +99,30 @@ test('application never persists business data or credentials to browser storage
   for (const file of walk(path.join(__dirname, '../src')).filter(file => /\.tsx?$/.test(file))) {
     const source = fs.readFileSync(file, 'utf8');
     assert.ok(!/(?:localStorage|sessionStorage)\s*\.\s*(?:setItem|getItem)/.test(source), file);
+  }
+});
+
+
+test('admin and store cookies, chunks, carts and deletion stay isolated', () => {
+  const header = '.Aura.Admin.Session=admin; .Aura.Admin.SessionC1=a; .Aura.Store.Session=store; .Aura.Store.SessionC1=s; .Aura.Cart=cart; .AspNetCore.Identity.Application=legacy';
+  assert.equal(sessionCookies(header, 'admin'), '.AspNetCore.Identity.Application=admin; .AspNetCore.Identity.ApplicationC1=a');
+  assert.equal(sessionCookies(header), '.AspNetCore.Identity.Application=store; .AspNetCore.Identity.ApplicationC1=s; .Aura.Cart=cart');
+  assert.equal(sessionCookies('.AspNetCore.Identity.Application=legacy'), '');
+  assert.equal(sessionCookies('.Aura.Admin.Session=admin'), '');
+  assert.equal(sessionCookies('.Aura.Store.Session=store', 'admin'), '');
+  assert.equal(secureSessionCookie('.Aura.Cart=cart', false, 'admin'), null);
+  assert.equal(secureSessionCookie('.AspNetCore.Identity.ApplicationC1=; Max-Age=0', true, 'admin'), '.Aura.Admin.SessionC1=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure');
+  assert.equal(allowedBackendRoute('admin/auth/login', 'POST'), true);
+  assert.equal(allowedBackendRoute('admin/auth/logout', 'POST'), true);
+  assert.equal(allowedBackendRoute('admin/auth/me', 'GET'), true);
+  assert.equal(allowedBackendRoute('admin/auth/register', 'POST'), false);
+});
+
+
+test('password management is exposed only through the admin gateway namespace', () => {
+  for (const action of ['forgot-password', 'reset-password', 'change-password']) {
+    assert.equal(allowedBackendRoute('admin/auth/' + action, 'POST'), true);
+    assert.equal(allowedBackendRoute('admin/auth/' + action, 'GET'), false);
+    assert.equal(allowedBackendRoute('auth/' + action, 'POST'), false);
   }
 });

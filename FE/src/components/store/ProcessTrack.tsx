@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import Image from 'next/image';
+import * as motion from 'framer-motion/m';
+import Image from '@/components/shared/SeoImage';
 
 const STEPS = [
   {
@@ -176,9 +176,9 @@ export const ProcessTrack: React.FC = () => {
           <div
             key={step.num}
             data-panel={i}
+            className="process-panel"
             style={{
               position: 'relative',
-              flex: '0 0 75vw',
               height: '75vh',
               minHeight: '480px',
               scrollSnapAlign: 'start',
@@ -216,8 +216,8 @@ export const ProcessTrack: React.FC = () => {
               style={{
                 position: 'absolute',
                 bottom: '40px',
-                left: '40px',
-                right: '40px',
+                left: 'clamp(24px, 4vw, 40px)',
+                right: 'clamp(24px, 4vw, 40px)',
                 zIndex: 2,
               }}
             >
@@ -299,16 +299,21 @@ export const ProcessTrack: React.FC = () => {
             key={i}
             onClick={() => scrollTo(i)}
             aria-label={`Chuyển đến bước ${i + 1}`}
+            aria-current={i === currentStep ? 'step' : undefined}
+            type="button"
             style={{
-              width: i === currentStep ? '32px' : '8px',
-              height: '2px',
-              backgroundColor: i === currentStep ? 'var(--copper-accent)' : 'var(--cream-shadow)',
+              width: '44px',
+              height: '44px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'transparent',
               border: 'none',
               cursor: 'pointer',
               transition: 'width 300ms ease, background-color 300ms ease',
               padding: '0',
             }}
-          />
+          ><span aria-hidden="true" style={{ width: i === currentStep ? '32px' : '8px', height: '2px', backgroundColor: i === currentStep ? 'var(--copper-accent)' : 'var(--cream-shadow)', transition: 'width 300ms ease, background-color 300ms ease' }} /></button>
         ))}
       </div>
     </section>

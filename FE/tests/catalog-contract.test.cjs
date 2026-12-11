@@ -19,7 +19,7 @@ const equipment = {
 };
 function catalog(fetch) {
   return load('../src/lib/public-data.ts', { fetch, URL, AbortSignal, isRecord, isSafeImageUrl,
-    cache: fn => fn, backendUrl: path => new URL(path, 'http://localhost/api/') }, 'getProducts, getArticles');
+    cache: fn => fn, backendRequest: fetch, backendUrl: path => new URL(path, 'http://localhost/api/') }, 'getProducts, getArticles');
 }
 test('real BE envelope and DTO map both domains across all pages', async () => {
   const calls = [];

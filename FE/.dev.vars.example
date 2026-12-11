@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local development. Leave mail disabled for imported data.
+APP_ORIGIN=http://localhost:3000
+DISABLE_PRODUCT_UPLOADS=false
+# AURA_JWT_KEY=
+# AURA_JWT_ISSUER=AuraCoffeeServer
+# AURA_JWT_AUDIENCE=AuraCoffeeClients
+# RESEND_API_KEY=
+# RESEND_FROM=
+# RESEND_INQUIRY_TO=

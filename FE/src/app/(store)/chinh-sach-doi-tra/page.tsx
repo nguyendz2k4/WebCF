@@ -1,18 +1,27 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import { withPageSeo } from '@/lib/page-seo';
+import { PageSchema } from '@/components/shared/PageSchema';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { RefreshCw, CheckCircle2, AlertCircle, Wrench, DollarSign, Phone } from 'lucide-react';
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
+  alternates: { canonical: '/chinh-sach-doi-tra' },
   title: 'Chính Sách Đổi Trả & Hoàn Tiền | Aura Coffee Solutions',
   description: 'Quy định về đổi trả sản phẩm, kiểm định lỗi kỹ thuật và xử lý khiếu nại tại Aura Coffee Solutions.',
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo('/chinh-sach-doi-tra', defaultMetadata);
+}
+
 export default function ChinhSachDoiTraPage() {
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={'/chinh-sach-doi-tra'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <PageSchema name="Chính sách đổi trả" path="/chinh-sach-doi-tra" />
       <Navbar />
 
       <div className="flex-1 pt-28 pb-20">
@@ -127,7 +136,7 @@ export default function ChinhSachDoiTraPage() {
                 </h2>
               </div>
               <ol className="list-decimal pl-6 space-y-2 text-[var(--espresso-ink)]">
-                <li><strong>Liên hệ yêu cầu:</strong> Quý khách gọi đến hotline 0909 000 247 hoặc gửi email kèm hình ảnh/video mô tả tình trạng sản phẩm.</li>
+                <li><strong>Liên hệ yêu cầu:</strong> Quý khách gọi đến hotline 0349 849 996 hoặc gửi email kèm hình ảnh/video mô tả tình trạng sản phẩm.</li>
                 <li><strong>Kiểm định ban đầu:</strong> Kỹ thuật viên Aura tiến hành hướng dẫn kiểm tra cấu hình hoặc điều phối nhân viên đến hiện trường.</li>
                 <li><strong>Bàn giao hàng đổi trả:</strong> Tiến hành niêm phong đóng gói kiện hàng về trung tâm kỹ thuật Aura.</li>
               </ol>
@@ -177,8 +186,8 @@ export default function ChinhSachDoiTraPage() {
               </p>
               <div className="p-5 rounded-xl bg-[var(--cream-deep)]/50 border border-[var(--cream-shadow)] space-y-2">
                 <p className="font-medium text-[var(--espresso-ink)]">Aura Technical Service Center</p>
-                <p>Hotline khẩn cấp: <strong className="text-[var(--espresso-ink)]">0909 000 247</strong></p>
-                <p>Email tiếp nhận biên bản: <strong className="text-[var(--espresso-ink)]">hello@auracoffee.vn</strong></p>
+                <p>Hotline khẩn cấp: <strong className="text-[var(--espresso-ink)]">0349 849 996</strong></p>
+                <p>Email tiếp nhận biên bản: <strong className="text-[var(--espresso-ink)]">vovandung1996@gmail.com</strong></p>
               </div>
             </section>
           </article>
@@ -187,9 +196,7 @@ export default function ChinhSachDoiTraPage() {
 
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

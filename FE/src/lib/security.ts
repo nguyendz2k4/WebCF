@@ -34,6 +34,7 @@ export function contentSecurityPolicy(nonce: string, development: boolean): stri
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https://images.unsplash.com",
     "font-src 'self'",
+    "frame-src https://www.youtube-nocookie.com",
     `connect-src 'self'${development ? ' ws: wss:' : ''}`,
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
     ...(!development ? ['upgrade-insecure-requests'] : []),

@@ -1,35 +1,23 @@
 import { NextRequest } from 'next/server';
-import { backendUrl } from '@/lib/backend-server';
+import { backendUrl, backendRequest } from '@/lib/backend-server';
 import { allowedBackendRoute, allowedBackendQuery, sessionCookies, secureSessionCookie } from '@/lib/backend-policy';
 import { isSameOriginMutation } from '@/lib/security';
 import { parseSession } from '@/lib/contracts';
+import { browserLoginResponse } from '@/lib/login-security';
 
 export const runtime = 'nodejs';
 const privateHeaders = { 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff' };
 const fail = (status: number) => Response.json({ error: 'request_failed' }, { status, headers: privateHeaders });
 
-async function readLimited(stream: ReadableStream<Uint8Array> | null, limit: number): Promise<string> {
-  if (!stream) return '';
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > limit) { await reader.cancel(); throw new RangeError('Body too large'); }
-      chunks.push(value);
-    }
-  } finally { reader.releaseLock(); }
-  return Buffer.concat(chunks).toString('utf8');
-}
+import { readLimited } from '@/lib/limited-body';
 
 async function handle(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path: parts } = await context.params;
   if (parts.some(part => !/^[a-zA-Z0-9_-]+$/.test(part))) return fail(404);
   const path = parts.join('/');
   if (!allowedBackendRoute(path, request.method) || !allowedBackendQuery(path, request.method, request.nextUrl.searchParams)) return fail(404);
+  const scope = path.startsWith('admin/') ? 'admin' : 'store';
+  const backendPath = path.startsWith('admin/auth/') ? path.slice('admin/'.length) : path;
   const production = process.env.NODE_ENV === 'production';
   let origin: string;
   try {
@@ -39,7 +27,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   } catch { return fail(503); }
   if (request.method !== 'GET' && !isSameOriginMutation(request.headers, origin)) return fail(403);
   const headers = new Headers({ Accept: 'application/json' });
-  const cookie = sessionCookies(request.headers.get('cookie') ?? '');
+  const cookie = sessionCookies(request.headers.get('cookie') ?? '', scope);
   if (cookie) headers.set('Cookie', cookie);
   let body: string | undefined;
   if (request.method !== 'GET') {
@@ -56,19 +44,20 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   }
   try {
     // Backend still MUST authorize every endpoint, including each resource ID.
-    if (path.startsWith('admin/')) {
+    if (scope === 'admin' && !path.startsWith('admin/auth/')) {
       if (!cookie) return fail(401);
-      const auth = await fetch(backendUrl('auth/me'), { headers: { Cookie: cookie, Accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
+      const auth = await backendRequest(backendUrl('auth/me'), { headers: { Cookie: cookie, Accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) }, scope);
       if (auth.status === 401) return fail(401);
       if (!auth.ok) return fail(503);
       if (!parseSession(JSON.parse(await readLimited(auth.body, 65536))).isAdmin) return fail(403);
     }
-    const target = backendUrl(path);
+    const target = backendUrl(backendPath);
     target.search = request.nextUrl.search;
-    const response = await fetch(target, { method: request.method, headers, body, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000) });
+    const response = await backendRequest(target, { method: request.method, headers, body, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000) }, scope, true);
     const responseHeaders = new Headers(privateHeaders);
+    if (response.status === 429) responseHeaders.set('Retry-After', '60');
     for (const cookieHeader of response.headers.getSetCookie()) {
-      const safe = secureSessionCookie(cookieHeader, production);
+      const safe = secureSessionCookie(cookieHeader, production, scope);
       if (safe) responseHeaders.append('Set-Cookie', safe);
     }
     if (!response.ok) {
@@ -81,8 +70,9 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     if (response.status === 204) return new Response(null, { status: 204, headers: responseHeaders });
     if (!response.headers.get('content-type')?.includes('application/json')) return fail(502);
     const text = await readLimited(response.body, 5_242_880);
-    JSON.parse(text);
+    const value = JSON.parse(text);
     responseHeaders.set('Content-Type', 'application/json; charset=utf-8');
+    if (backendPath === 'auth/login') return Response.json(browserLoginResponse(value), { status: response.status, headers: responseHeaders });
     return new Response(text, { status: response.status, headers: responseHeaders });
   } catch { return fail(503); }
 }

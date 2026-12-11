@@ -2,14 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from '@/components/shared/SeoImage';
+import { displayDate } from '@/lib/display-date';
 import { Clock, Calendar, ArrowUpRight } from 'lucide-react';
 import { NewsArticle } from '@/types/news';
 
 interface NewsCardProps {
   article: NewsArticle;
+  headingLevel?: 2 | 3;
 }
 
-export const NewsCard: React.FC<NewsCardProps> = ({ article }) => {
+export const NewsCard: React.FC<NewsCardProps> = ({ article, headingLevel = 2 }) => {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <article
       className="group flex flex-col h-full bg-[var(--cream-base)] border border-[var(--cream-shadow)] rounded-lg overflow-hidden transition-all duration-300 hover:border-[var(--copper-accent)]/50 hover:shadow-[0_8px_30px_rgba(26,18,8,0.06)]"
@@ -24,7 +28,9 @@ export const NewsCard: React.FC<NewsCardProps> = ({ article }) => {
         className="relative block w-full aspect-16/10 overflow-hidden bg-[var(--cream-deep)]"
         aria-label={`Đọc bài viết: ${article.title}`}
       >
-        <img
+        <Image
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
           src={article.coverImage}
           alt={article.title}
           loading="lazy"
@@ -44,7 +50,7 @@ export const NewsCard: React.FC<NewsCardProps> = ({ article }) => {
           <div className="flex items-center gap-4 text-[12px] text-[var(--espresso-light)] mb-3">
             <span className="flex items-center gap-1.5">
               <Calendar size={13} strokeWidth={1.5} className="text-[var(--copper-accent)]" />
-              {article.publishedAt}
+              {displayDate(article.publishedAt)}
             </span>
             <span className="w-1 h-1 rounded-full bg-[var(--cream-shadow)]" />
             <span className="flex items-center gap-1.5">
@@ -54,14 +60,14 @@ export const NewsCard: React.FC<NewsCardProps> = ({ article }) => {
           </div>
 
           {/* Title */}
-          <h3 className="mb-3">
+          <Heading className="mb-3">
             <Link
               href={`/news/${article.slug}`}
               className="font-serif text-[20px] lg:text-[22px] font-normal leading-snug text-[var(--espresso-ink)] group-hover:text-[var(--copper-accent)] transition-colors duration-200 line-clamp-2"
             >
               {article.title}
             </Link>
-          </h3>
+          </Heading>
 
           {/* Excerpt */}
           <p className="font-sans text-[14px] text-[var(--espresso-mid)] line-clamp-3 leading-relaxed mb-6">

@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import Image from 'next/image';
+import * as motion from 'framer-motion/m';
+import { useScroll, useTransform } from 'framer-motion';
+import Image from '@/components/shared/SeoImage';
 
 const STAGGER = { hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } };
 
@@ -15,10 +16,10 @@ export const Hero: React.FC = () => {
   return (
     <section
       id="hero"
+      className="store-hero"
       aria-label="Hero — Aura Coffee Solutions"
       style={{
         position: 'relative',
-        height: '100vh',
         overflow: 'hidden',
         backgroundColor: '#1A1208',
       }}
@@ -37,7 +38,8 @@ export const Hero: React.FC = () => {
           src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=2070&auto=format&fit=crop"
           alt="Slow-motion espresso extraction — Aura Coffee"
           fill
-          priority
+          loading="eager"
+          fetchPriority="high"
           style={{ objectFit: 'cover', objectPosition: 'center' }}
           sizes="100vw"
         />
@@ -54,10 +56,8 @@ export const Hero: React.FC = () => {
 
       {/* ── Text block — bottom-left, max-width 620px ── */}
       <motion.div
+        className="store-hero-copy"
         style={{
-          position: 'absolute',
-          bottom: 'clamp(48px, 8vh, 96px)',
-          left: 'var(--container-x)',
           maxWidth: '620px',
           zIndex: 2,
           opacity: textOpacity,
@@ -66,7 +66,7 @@ export const Hero: React.FC = () => {
       >
         <motion.div
           variants={STAGGER}
-          initial="hidden"
+          initial={false}
           animate="show"
           transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
         >
@@ -91,7 +91,7 @@ export const Hero: React.FC = () => {
             transition={{ duration: 0.9, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
             style={{
               fontFamily: 'var(--font-serif)',
-              fontSize: 'clamp(48px, 7vw, 96px)',
+              fontSize: 'clamp(40px, 7vw, 96px)',
               fontWeight: 400,
               fontStyle: 'italic',
               color: '#FFFFFF',

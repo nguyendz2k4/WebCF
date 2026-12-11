@@ -11,41 +11,9 @@ interface FaqItem {
 }
 
 const PRODUCT_FAQS: FaqItem[] = [
-  {
-    id: 'faq-warranty',
-    question: 'Chính sách bảo hành và hỗ trợ kỹ thuật thiết bị máy pha như thế nào?',
-    answer:
-      '[BUSINESS DECISION REQUIRED: Thời gian bảo hành chính thức (12 hay 24 tháng), điều kiện bảo dưỡng định kỳ và phạm vi hỗ trợ kỹ thuật onsite tại cơ sở khách hàng đang chờ doanh nghiệp xác nhận.]',
-    decisionRequired: true,
-  },
-  {
-    id: 'faq-install',
-    question: 'Aura có hỗ trợ kỹ thuật viên đến lắp đặt và cân chỉnh profile quầy bar không?',
-    answer:
-      '[BUSINESS DECISION REQUIRED: Quy chuẩn hỗ trợ lắp đặt trực tiếp tại quán, chính sách hỗ trợ chi phí di chuyển liên tỉnh và chương trình đào tạo căn chỉnh chiết xuất với Barista đang chờ doanh nghiệp xác nhận.]',
-    decisionRequired: true,
-  },
-  {
-    id: 'faq-freshness',
-    question: 'Quy cách đóng gói và độ tươi / ngày rang của hạt cà phê đặc sản?',
-    answer:
-      '[BUSINESS DECISION REQUIRED: Tiêu chuẩn đóng gói túi van một chiều và thời gian lưu kho tối đa sau ngày rang (degas) trước khi giao đến tay khách hàng đang chờ doanh nghiệp xác nhận.]',
-    decisionRequired: true,
-  },
-  {
-    id: 'faq-vat-payment',
-    question: 'Aura hỗ trợ các phương thức thanh toán nào và có xuất hóa đơn VAT không?',
-    answer:
-      'Hiện tại Aura áp dụng 2 hình thức thanh toán chính: Tiền mặt khi nhận hàng (COD) và Chuyển khoản ngân hàng trực tiếp. Về hóa đơn VAT: [BUSINESS DECISION REQUIRED: Điều kiện xuất hóa đơn VAT điện tử cho doanh nghiệp và thời gian gửi hóa đơn đang chờ xác nhận].',
-    decisionRequired: true,
-  },
-  {
-    id: 'faq-delivery',
-    question: 'Thời gian và chi phí giao hàng đối với máy móc và hạt cà phê định kỳ?',
-    answer:
-      '[BUSINESS DECISION REQUIRED: Khung thời gian giao hàng nội thành/liên tỉnh, đơn vị vận chuyển đối tác và hạn mức miễn phí vận chuyển đang chờ doanh nghiệp xác nhận.]',
-    decisionRequired: true,
-  },
+  { id: 'faq-selection', question: 'Tôi nên chọn thiết bị hoặc nguyên liệu như thế nào?', answer: 'Xem thông số, quy cách và mô tả trên từng sản phẩm. Bạn có thể gửi nhu cầu sử dụng qua trang Liên hệ để được tư vấn trước khi đặt hàng.' },
+  { id: 'faq-contact-price', question: 'Làm thế nào để biết giá của sản phẩm ghi Liên hệ?', answer: 'Hãy gửi tên sản phẩm và số lượng dự kiến qua trang Liên hệ. Đội ngũ tư vấn sẽ xác nhận báo giá và tình trạng hàng.' },
+  { id: 'faq-policy', question: 'Tôi xem thông tin giao hàng và đổi trả ở đâu?', answer: 'Các trang Chính sách vận chuyển và Chính sách đổi trả được liên kết ở cuối website. Với yêu cầu lắp đặt hoặc bảo hành cụ thể, hãy liên hệ trước khi đặt hàng.' },
 ];
 
 export const ProductFAQSection: React.FC = () => {
@@ -69,12 +37,12 @@ export const ProductFAQSection: React.FC = () => {
           </span>
         </div>
 
-        <h3
+        <h2
           className="text-2xl md:text-3xl text-[var(--espresso-ink)] font-normal mb-8"
           style={{ fontFamily: 'var(--font-serif)' }}
         >
           Câu Hỏi Thường Gặp Khi Mua Thiết Bị & Hạt
-        </h3>
+        </h2>
 
         <div className="divide-y divide-[var(--cream-shadow)] border-y border-[var(--cream-shadow)]">
           {PRODUCT_FAQS.map((faq) => {

@@ -1,8 +1,8 @@
 import type { User, CartItem } from '@/types';
 import { isSafeImageUrl } from './security';
 
-export interface Session { user: User; isAdmin: boolean }
-export interface Credentials { email: string; password: string }
+export interface Session { user: User; isAdmin: boolean; permissions: string[] }
+export interface Credentials { email: string; password: string; twoFactorCode?: string; recoveryCode?: string; setupToken?: string; newPassword?: string }
 export interface Registration extends Credentials { name: string; shopName?: string }
 export interface OrderReceipt { id: string; orderCode: string; total: number; status: string; paymentStatus: string }
 
@@ -19,7 +19,7 @@ export function parseSession(value: unknown): Session {
   if (!['id', 'name', 'email'].every(key => typeof user[key] === 'string' && user[key].length > 0)
     || !['owner', 'barista', 'guest'].includes(String(user.role))
     || !['phone', 'avatar', 'shopName'].every(key => user[key] == null || typeof user[key] === 'string')) throw new Error('Invalid user');
-  return { isAdmin: value.isAdmin, user: {
+  return { isAdmin: value.isAdmin, permissions: Array.isArray(value.permissions) ? value.permissions.filter((p): p is string => typeof p === 'string') : [], user: {
     id: user.id as string, name: user.name as string, email: user.email as string,
     role: user.role as User['role'], phone: typeof user.phone === 'string' ? user.phone : undefined,
     shopName: typeof user.shopName === 'string' ? user.shopName : undefined,

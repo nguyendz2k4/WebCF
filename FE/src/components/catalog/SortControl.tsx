@@ -29,9 +29,9 @@ export const SortControl: React.FC<SortControlProps> = ({
   const availableSortOptions = SORT_OPTIONS.filter((opt) => opt.domains.includes(domain));
 
   return (
-    <div className="flex items-center justify-between gap-4 pb-4 border-b border-[var(--cream-shadow)] mb-6">
+    <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--cream-shadow)] mb-6">
       {/* Product count display */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-xs md:text-sm text-[var(--espresso-mid)]">
           Hiển thị <span className="font-semibold text-[var(--espresso-ink)]">{totalCount}</span> sản phẩm
         </span>
@@ -53,8 +53,8 @@ export const SortControl: React.FC<SortControlProps> = ({
       </div>
 
       {/* Right Utility: Sort Select + Grid/List Switcher */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap min-w-0 max-w-full items-center gap-3">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
           <label htmlFor="catalog-sort" className="hidden sm:inline text-xs text-[var(--espresso-light)]">
             Sắp xếp theo:
           </label>
@@ -62,7 +62,7 @@ export const SortControl: React.FC<SortControlProps> = ({
             id="catalog-sort"
             value={sort}
             onChange={(e) => onSortChange(e.target.value as CatalogSortOption)}
-            className="px-3 py-1.5 bg-[var(--cream-deep)] border border-[var(--cream-shadow)] rounded-lg text-xs font-medium text-[var(--espresso-ink)] focus:outline-none focus:border-[var(--copper-accent)] transition-colors cursor-pointer"
+            className="min-w-0 max-w-full min-h-11 px-3 py-1.5 bg-[var(--cream-deep)] border border-[var(--cream-shadow)] rounded-lg text-base sm:text-xs font-medium text-[var(--espresso-ink)] focus:outline-none focus:border-[var(--copper-accent)] transition-colors cursor-pointer"
           >
             {availableSortOptions.map((opt) => (
               <option key={opt.id} value={opt.id} className="bg-[var(--cream-base)] text-[var(--espresso-ink)]">

@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import Image from 'next/image';
+import Image from '@/components/shared/SeoImage';
 import Link from 'next/link';
-import { X, Plus, ArrowRight, ShieldCheck, Clock, Zap } from 'lucide-react';
+import { X, ArrowRight, ShieldCheck, Clock, MessageCircle } from 'lucide-react';
 import { Product, EquipmentProduct, IngredientProduct } from '@/types/product';
-import { useApp } from '@/stores/AppContext';
+import { useInquiry } from '@/stores/InquiryContext';
 
 interface QuickSpecDrawerProps {
   product: Product | null;
@@ -18,7 +18,7 @@ export const QuickSpecDrawer: React.FC<QuickSpecDrawerProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { addToCart, buyNow } = useApp();
+  const openInquiry = useInquiry();
 
   // Scroll lock on body
   useEffect(() => {
@@ -45,31 +45,11 @@ export const QuickSpecDrawer: React.FC<QuickSpecDrawerProps> = ({
 
   if (!isOpen || !product) return null;
 
-  const handleAddToCart = () => {
-    addToCart({
-      id: product.id,
-      title: product.name,
-      category: product.domain === 'equipment' ? 'equipment' : 'beans',
-      price: product.price,
-      formattedPrice: product.formattedPrice,
-      image: product.images[0],
-      subtitle: product.brand,
-      quantity: 1,
-    });
-  };
 
-  const handleBuyNow = () => {
-    buyNow({
-      id: product.id,
-      title: product.name,
-      category: product.domain === 'equipment' ? 'equipment' : 'beans',
-      price: product.price,
-      formattedPrice: product.formattedPrice,
-      image: product.images[0],
-      subtitle: product.brand,
-      quantity: 1,
-    });
-    onClose();
+
+  const handleContact = (event?: React.MouseEvent) => {
+    event?.preventDefault(); event?.stopPropagation();
+    openInquiry(product); onClose();
   };
 
   const isEquipment = product.domain === 'equipment';
@@ -317,23 +297,16 @@ export const QuickSpecDrawer: React.FC<QuickSpecDrawerProps> = ({
 
         {/* Drawer Sticky Footer Actions */}
         <div className="p-6 border-t border-[var(--cream-shadow)] bg-[var(--cream-deep)]/40 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className="w-full flex items-center justify-center gap-1.5 py-3 px-4 rounded-full text-xs font-medium bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
-            >
-              <Plus size={15} />
-              <span>+ Giỏ Hàng</span>
-            </button>
+          <div className="grid grid-cols-1 gap-3">
+            
 
             <button
               type="button"
-              onClick={handleBuyNow}
+              onClick={handleContact}
               className="w-full flex items-center justify-center gap-1.5 py-3 px-4 rounded-full text-xs font-medium bg-[var(--copper-accent)] text-white hover:bg-[var(--copper-light)] transition-colors cursor-pointer shadow-sm"
             >
-              <Zap size={15} />
-              <span>Mua Ngay</span>
+              <MessageCircle size={15} />
+              <span>Liên hệ tư vấn</span>
             </button>
           </div>
 

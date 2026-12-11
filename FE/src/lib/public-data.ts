@@ -2,9 +2,19 @@ import 'server-only';
 import { cache } from 'react';
 import type { Product } from '@/types/product';
 import type { NewsArticle } from '@/types/news';
-import { backendUrl } from './backend-server';
+import { backendUrl, backendRequest } from './backend-server';
 import { isRecord } from './contracts';
 import { isSafeImageUrl } from './security';
+import { parseReviewSummary, type ReviewSummary } from './reviews';
+
+export const getProductReviews = cache(async (productId: string): Promise<ReviewSummary | null> => {
+  try {
+    const response = await backendRequest(backendUrl(`products/${encodeURIComponent(productId)}/reviews`), { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
+    const body: unknown = await response.json();
+    if (!response.ok || !isRecord(body) || body.success !== true) return null;
+    return parseReviewSummary(body.data);
+  } catch { return null; }
+});
 
 async function readPublic(path: string): Promise<unknown[]> {
   const rows: unknown[] = [];
@@ -12,7 +22,7 @@ async function readPublic(path: string): Promise<unknown[]> {
     const url = backendUrl(path);
     url.searchParams.set('page', String(page));
     url.searchParams.set('pageSize', '100');
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
+    const response = await backendRequest(url, { headers: { Accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) throw new Error('Public data unavailable');
     const value: unknown = await response.json();
     if (!isRecord(value) || value.success !== true || !isRecord(value.data)) throw new Error('Invalid public response');
@@ -26,6 +36,23 @@ async function readPublic(path: string): Promise<unknown[]> {
 }
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
 const textFields = (row: Record<string, unknown>, fields: string[]) => fields.every(key => typeof row[key] === 'string');
+
+export const getBrands = cache(async (): Promise<{ code: string; name: string }[]> => {
+  const rows = await readPublic('catalog/brands');
+  return rows.map(row => {
+    if (!isRecord(row) || !textFields(row, ['code', 'name']) || !/^[a-zA-Z0-9_-]+$/.test(String(row.code))) throw new Error('Invalid brand');
+    return { code: String(row.code), name: String(row.name) };
+  });
+});
+
+export const getCategories = cache(async (): Promise<{ code: string; name: string; domain: string }[]> => {
+  const rows = await readPublic('catalog/categories');
+  return rows.map(row => {
+    if (!isRecord(row) || !textFields(row, ['code', 'name', 'domain']) || !/^[a-zA-Z0-9_-]+$/.test(String(row.code))
+      || !['equipment', 'ingredients'].includes(String(row.domain))) throw new Error('Invalid category');
+    return { code: String(row.code), name: String(row.name), domain: String(row.domain) };
+  });
+});
 
 export const getProducts = cache(async (): Promise<Product[]> => {
   const rows: unknown[] = (await readPublic('catalog/products')).map(value => {
@@ -72,9 +99,12 @@ export const getArticles = cache(async (): Promise<NewsArticle[]> => {
       || !isRecord(row.content) || typeof row.content.leadParagraph !== 'string' || !Array.isArray(row.content.sections)
       || !row.content.sections.every(section => isRecord(section) && strings(section.body)
         && (section.heading === undefined || typeof section.heading === 'string')
+        && (section.bodyFormat === undefined || section.bodyFormat === 'html')
+        && (section.videoUrl === undefined || typeof section.videoUrl === 'string')
         && (section.pullQuote === undefined || typeof section.pullQuote === 'string')
         && (section.keyPoints === undefined || strings(section.keyPoints))
-        && (section.image === undefined || (isRecord(section.image) && typeof section.image.caption === 'string' && typeof section.image.url === 'string' && isSafeImageUrl(section.image.url))))) throw new Error('Invalid article');
+        && (section.image === undefined || (isRecord(section.image) && typeof section.image.caption === 'string' && typeof section.image.url === 'string' && isSafeImageUrl(section.image.url)
+          && (section.image.alt === undefined || typeof section.image.alt === 'string') && (section.image.title === undefined || typeof section.image.title === 'string'))))) throw new Error('Invalid article');
   }
   return rows as NewsArticle[];
 });

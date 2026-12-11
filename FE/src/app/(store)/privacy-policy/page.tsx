@@ -1,18 +1,27 @@
+import PageSeoMedia from '@/components/shared/PageSeoMedia';
+import { withPageSeo } from '@/lib/page-seo';
+import { PageSchema } from '@/components/shared/PageSchema';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { Shield, ArrowLeft, AlertCircle, Lock, Eye, Database, Phone } from 'lucide-react';
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
+  alternates: { canonical: '/privacy-policy' },
   title: 'Chính Sách Bảo Mật | Aura Coffee Solutions',
   description: 'Chính sách bảo mật thông tin khách hàng và quy chuẩn quản lý dữ liệu tại Aura Coffee Solutions.',
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return withPageSeo('/privacy-policy', defaultMetadata);
+}
+
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+    <PageSeoMedia path={'/privacy-policy'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
+      <PageSchema name="Chính sách bảo mật" path="/privacy-policy" />
       <Navbar />
 
       <div className="flex-1 pt-28 pb-20">
@@ -72,7 +81,7 @@ export default function PrivacyPolicyPage() {
                 <li>Tỉnh / Thành phố cư trú và ghi chú kỹ thuật quầy bar liên quan.</li>
               </ul>
               <p>
-                Thông tin tài khoản, giỏ hàng và đơn hàng được xử lý qua máy chủ. Trình duyệt sử dụng cookie phiên HttpOnly để duy trì đăng nhập; dữ liệu nghiệp vụ và thông tin xác thực không được lưu trong localStorage hoặc sessionStorage.
+                Thông tin liên hệ, sản phẩm quan tâm và nội dung tư vấn được xử lý qua máy chủ. Trình duyệt sử dụng cookie phiên HttpOnly khi đăng nhập; dữ liệu nghiệp vụ và thông tin xác thực không được lưu trong localStorage hoặc sessionStorage. Website không thu thập thông tin thẻ thanh toán.
               </p>
             </section>
 
@@ -93,7 +102,7 @@ export default function PrivacyPolicyPage() {
                 Thông tin được thu thập chỉ phục vụ cho các mục đích vận hành kinh doanh hợp pháp:
               </p>
               <ul className="list-disc pl-6 space-y-2 text-[var(--espresso-ink)]">
-                <li>Gọi điện xác nhận yêu cầu đặt mua máy móc, nguyên liệu và đối soát chuyển khoản hoặc COD.</li>
+                <li>Liên hệ qua số điện thoại, Zalo hoặc email quý khách cung cấp để tư vấn sản phẩm và báo giá.</li>
                 <li>Điều phối kỹ thuật viên đến khảo sát vị trí lắp đặt hoặc hướng dẫn căn chỉnh profile chiết xuất.</li>
                 <li>Cung cấp thông tin bảo hành, kiểm định định kỳ và giải quyết khiếu nại kỹ thuật.</li>
               </ul>
@@ -180,9 +189,9 @@ export default function PrivacyPolicyPage() {
               </p>
               <div className="p-5 rounded-xl bg-[var(--cream-deep)]/50 border border-[var(--cream-shadow)] space-y-2">
                 <p className="font-medium text-[var(--espresso-ink)]">Aura Coffee Solutions</p>
-                <p>Địa chỉ: Hồ Chí Minh, Việt Nam</p>
-                <p>Hotline tư vấn: <strong className="text-[var(--espresso-ink)]">0909 000 247</strong></p>
-                <p>Email hỗ trợ: <strong className="text-[var(--espresso-ink)]">hello@auracoffee.vn</strong></p>
+                <p>Địa chỉ: Nghệ An, Việt Nam</p>
+                <p>Hotline tư vấn: <strong className="text-[var(--espresso-ink)]">0349 849 996</strong></p>
+                <p>Email hỗ trợ: <strong className="text-[var(--espresso-ink)]">vovandung1996@gmail.com</strong></p>
               </div>
             </section>
           </article>
@@ -191,9 +200,7 @@ export default function PrivacyPolicyPage() {
 
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
-    </main>
+    </main></PageSeoMedia>
   );
 }

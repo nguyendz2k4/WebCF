@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
-import Image from 'next/image';
+import * as motion from 'framer-motion/m';
+import Image from '@/components/shared/SeoImage';
 
 const PILLARS = [
   {
@@ -64,6 +64,7 @@ export const SixPillars: React.FC = () => {
           alt=""
           fill
           style={{ objectFit: 'cover', opacity: 0.08 }}
+          quality={50}
           sizes="100vw"
         />
       </div>
@@ -76,11 +77,10 @@ export const SixPillars: React.FC = () => {
           marginInline: 'auto',
           paddingInline: 'var(--container-x)',
           display: 'grid',
-          gridTemplateColumns: '2fr 3fr',
           gap: 'clamp(40px, 6vw, 100px)',
           alignItems: 'start',
         }}
-        className="block md:grid"
+        className="grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
       >
         {/* ── Left column: label + H2 ── */}
         <motion.div

@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
+import Image from '@/components/shared/SeoImage';
 import Link from 'next/link';
-import { Eye, Plus, Zap, Check } from 'lucide-react';
+import { Eye, MessageCircle, Check } from 'lucide-react';
 import { IngredientProduct } from '@/types/product';
-import { useApp } from '@/stores/AppContext';
+import { useInquiry } from '@/stores/InquiryContext';
 
 interface IngredientCardProps {
   product: IngredientProduct;
@@ -18,38 +18,13 @@ export const IngredientCard: React.FC<IngredientCardProps> = ({
   onOpenQuickSpec,
   view = 'grid',
 }) => {
-  const { addToCart, buyNow } = useApp();
+  const openInquiry = useInquiry();
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addToCart({
-      id: product.id,
-      title: product.name,
-      category: 'beans',
-      price: product.price,
-      formattedPrice: product.formattedPrice,
-      image: product.images[0],
-      subtitle: product.origin ? `${product.origin} · ${product.roastProfile || 'Specialty'}` : product.brand,
-      specs: product.packaging?.unitSize ? `Túi ${product.packaging.unitSize}` : undefined,
-      quantity: 1,
-    });
-  };
 
-  const handleBuyNow = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    buyNow({
-      id: product.id,
-      title: product.name,
-      category: 'beans',
-      price: product.price,
-      formattedPrice: product.formattedPrice,
-      image: product.images[0],
-      subtitle: product.origin ? `${product.origin} · ${product.roastProfile || 'Specialty'}` : product.brand,
-      specs: product.packaging?.unitSize ? `Túi ${product.packaging.unitSize}` : undefined,
-      quantity: 1,
-    });
+
+  const handleContact = (event?: React.MouseEvent) => {
+    event?.preventDefault(); event?.stopPropagation();
+    openInquiry(product);
   };
 
   // Build spec string (Origin, Altitude, Process, Roast)
@@ -155,22 +130,15 @@ export const IngredientCard: React.FC<IngredientCardProps> = ({
             </div>
 
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
-              >
-                <Plus size={14} />
-                <span>Thêm vào Giỏ Hàng</span>
-              </button>
+              
 
               <button
                 type="button"
-                onClick={handleBuyNow}
+                onClick={handleContact}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium bg-[var(--copper-accent)] text-white hover:bg-[var(--copper-light)] shadow-xs transition-colors cursor-pointer"
               >
-                <Zap size={14} />
-                <span>Mua Ngay</span>
+                <MessageCircle size={14} />
+                <span>Liên hệ tư vấn</span>
               </button>
             </div>
           </div>
@@ -278,23 +246,16 @@ export const IngredientCard: React.FC<IngredientCardProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
-            >
-              <Plus size={13} />
-              <span>+ Giỏ Hàng</span>
-            </button>
+          <div className="grid grid-cols-1 gap-2">
+            
 
             <button
               type="button"
-              onClick={handleBuyNow}
+              onClick={handleContact}
               className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--copper-accent)] text-white hover:bg-[var(--copper-light)] shadow-xs transition-colors cursor-pointer"
             >
-              <Zap size={13} />
-              <span>Mua Ngay</span>
+              <MessageCircle size={13} />
+              <span>Liên hệ tư vấn</span>
             </button>
           </div>
         </div>

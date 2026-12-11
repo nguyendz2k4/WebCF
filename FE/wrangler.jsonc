@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aura-coffee",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-03",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "aura-coffee" }],
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "aura-coffee",
+    // Replace with the production D1 UUID before deploying.
+    "database_id": "bfe3d35d-2392-4eac-9ead-9437eced0c1b",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "aura-coffee-uploads" }],
+  "images": { "binding": "IMAGES" },
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "APP_ORIGIN": "https://coffeenowservices.vn",
+    "NEXT_PUBLIC_SITE_URL": "https://coffeenowservices.vn",
+    "DISABLE_PRODUCT_UPLOADS": "false"
+  }
+}

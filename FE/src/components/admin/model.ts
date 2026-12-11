@@ -18,9 +18,9 @@ export const configs: Record<
     description: "Chăm chút danh mục, từ thiết bị đến từng hạt cà phê.",
     fields: [
       { key: "name", label: "Tên sản phẩm" },
-      { key: "slug", label: "Đường dẫn (slug)" },
+      { key: "slug", label: "Đường dẫn sản phẩm", optional: true },
       { key: "domain", label: "Nhóm sản phẩm", type: "select", options: ["equipment", "ingredients"] },
-      { key: "sku", label: "Mã SKU" },
+      { key: "sku", label: "Mã sản phẩm", optional: true },
       { key: "categoryId", label: "Danh mục", type: "select" },
       { key: "brandId", label: "Thương hiệu", type: "select" },
       { key: "priceType", label: "Kiểu giá", type: "select", options: ["fixed", "from", "contact"] },
@@ -54,7 +54,6 @@ export const configs: Record<
     title: "Thương hiệu", singular: "thương hiệu", description: "Quản lý thương hiệu của sản phẩm.",
     fields: [
       { key: "name", label: "Tên thương hiệu" },
-      { key: "code", label: "Mã thương hiệu" },
       { key: "status", label: "Hiển thị", type: "select", options: ["Đang hiển thị", "Ẩn"] },
     ],
   },
@@ -128,7 +127,7 @@ export const configs: Record<
         options: ["Bản nháp", "Đã xuất bản"],
       },
       { key: "description", label: "Tóm tắt", type: "textarea" },
-      { key: "content", label: "Nội dung JSON (ví dụ: [{\"body\":[\"Đoạn văn\"]}])", type: "textarea" },
+      { key: "content", label: "Nội dung bài viết", type: "textarea" },
       { key: "image", label: "URL ảnh bìa", type: "url", optional: true },
     ],
   },

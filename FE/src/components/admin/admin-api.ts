@@ -25,7 +25,7 @@ export function toAdminRow(resource: string, value: unknown): Row {
 }
 
 export async function loadAdminData(section: string, signal: AbortSignal): Promise<{ data: Dataset; permissions: string[] }> {
-  const session = await apiRequest('/auth/me', { signal });
+  const session = await apiRequest('/admin/auth/me', { signal });
   if (!isRecord(session) || session.isAdmin !== true || !Array.isArray(session.permissions)) throw new ApiError(403);
   const permissions = session.permissions.filter((v): v is string => typeof v === 'string');
   const canRead = (key: string) => permissions.includes(`Permissions.${names[key]}.View`);
@@ -59,7 +59,7 @@ export function adminMutation(resource: string, method: 'POST' | 'PUT' | 'PATCH'
   switch (resource) {
     case 'products': {
       body = { ...original(['isFeatured', 'leadTimeNotice', 'groupsCount', 'boiler', 'boilerCapacity', 'pump', 'powerLabel', 'voltage', 'dimensions', 'weightLabel', 'warranty', 'dailyCapacityLabel', 'origin', 'subRegion', 'altitude', 'process', 'roastProfile', 'cuppingScore', 'flavorNotesJson', 'unitSize', 'caseSize', 'shelfLife']),
-        name: row.name, slug: row.slug, sku: row.sku, domain: row.domain, categoryId: row.categoryId, brandId: row.brandId, shortDescription: row.description, warranty: row.warranty || null, unitSize: row.unitSize || null,
+        name: row.name, domain: row.domain, categoryId: row.categoryId, brandId: row.brandId, shortDescription: row.description, warranty: row.warranty || null, unitSize: row.unitSize || null,
         isAvailableForOrder: row.availability === 'Nhận đặt hàng', images: Array.isArray(source.images) && source.images[0] === row.image ? source.images : row.image ? [row.image] : [] };
       if (method === 'POST') Object.assign(body, { priceMode: row.priceType, price: row.priceType === 'contact' ? null : row.price });
       break;

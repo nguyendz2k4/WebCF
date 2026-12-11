@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import Image from '@/components/shared/SeoImage';
+import * as motion from 'framer-motion/m';
+import { AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
+import { useInquiry } from '@/stores/InquiryContext';
 
 const EQUIPMENT_TIERS = [
   {
@@ -62,11 +64,12 @@ const TABS: { key: 'home' | 'medium' | 'chain'; label: string }[] = [
 export const EquipmentConfigurator: React.FC = () => {
   const [selectedKey, setSelectedKey] = useState<'home' | 'medium' | 'chain'>('home');
   const router = useRouter();
+  const openInquiry = useInquiry();
 
   const tier = EQUIPMENT_TIERS.find((t) => t.tabKey === selectedKey) || EQUIPMENT_TIERS[0];
 
   const handleAddToCart = () => router.push('/products?domain=equipment');
-  const handleBuyNow = () => router.push('/contact');
+  const handleContact = () => openInquiry({ name: tier.name, domain: 'equipment' });
 
   return (
     <section
@@ -74,6 +77,7 @@ export const EquipmentConfigurator: React.FC = () => {
       aria-label="Thiết bị chiết xuất — Aura Coffee"
       style={{
         backgroundColor: 'var(--cream-base)',
+        overflow: 'clip',
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
@@ -92,7 +96,8 @@ export const EquipmentConfigurator: React.FC = () => {
         <div
           style={{
             flex: '1 1 500px',
-            minHeight: '480px',
+            minWidth: 0,
+            minHeight: 'clamp(280px, 65vw, 480px)',
             position: 'relative',
             backgroundColor: 'var(--cream-deep)',
             overflow: 'hidden',
@@ -111,7 +116,7 @@ export const EquipmentConfigurator: React.FC = () => {
                 src={tier.image}
                 alt={tier.imageAlt}
                 fill
-                priority
+                loading="lazy"
                 sizes="(max-width: 900px) 100vw, 58vw"
                 style={{ objectFit: 'cover' }}
               />
@@ -152,6 +157,7 @@ export const EquipmentConfigurator: React.FC = () => {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           style={{
             flex: '1 1 380px',
+            minWidth: 0,
             padding: 'clamp(40px, 5vw, 72px) clamp(24px, 4vw, 56px)',
             display: 'flex',
             flexDirection: 'column',
@@ -170,6 +176,7 @@ export const EquipmentConfigurator: React.FC = () => {
             style={{
               display: 'flex',
               gap: '0',
+              overflowX: 'auto',
               borderBottom: '1px solid var(--cream-shadow)',
               marginBottom: '36px',
             }}
@@ -225,7 +232,7 @@ export const EquipmentConfigurator: React.FC = () => {
                 {tier.label}
               </p>
 
-              <h3
+              <h2
                 style={{
                   fontFamily: 'var(--font-serif)',
                   fontSize: 'clamp(26px, 2.5vw, 36px)',
@@ -236,7 +243,7 @@ export const EquipmentConfigurator: React.FC = () => {
                 }}
               >
                 {tier.name}
-              </h3>
+              </h2>
 
               {/* Price display */}
               <p
@@ -343,8 +350,8 @@ export const EquipmentConfigurator: React.FC = () => {
             </button>
 
             <button
-              id="equipment-buynow-btn"
-              onClick={handleBuyNow}
+              id="equipment-contact-btn"
+              onClick={handleContact}
               style={{
                 fontFamily: 'var(--font-sans)',
                 fontSize: '13px',
@@ -366,7 +373,7 @@ export const EquipmentConfigurator: React.FC = () => {
                 (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'var(--copper-accent)';
               }}
             >
-              Mua Ngay
+              Liên hệ tư vấn
             </button>
           </div>
 

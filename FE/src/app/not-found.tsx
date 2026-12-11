@@ -2,7 +2,7 @@ import { AppProvider } from '@/stores/AppContext';
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Navbar, AuthModal, CartDrawer, CheckoutModal, Toast } from '@/components/shared';
+import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { ArrowLeft, Compass, ShoppingBag } from 'lucide-react';
 
@@ -79,8 +79,6 @@ export default function NotFound() {
       {/* Global Footer & Modals */}
       <SiteFooter />
       <AuthModal />
-      <CartDrawer />
-      <CheckoutModal />
       <Toast />
     </main></AppProvider>
   );

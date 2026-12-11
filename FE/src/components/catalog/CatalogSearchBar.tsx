@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, X, ArrowUpRight, Plus, ShoppingBag } from 'lucide-react';
-import Image from 'next/image';
+import { Search, X, ArrowUpRight, MessageCircle } from 'lucide-react';
+import Image from '@/components/shared/SeoImage';
 import { Product, ProductDomain } from '@/types/product';
 import { EQUIPMENT_CATEGORIES, INGREDIENT_CATEGORIES, TRENDING_KEYWORDS } from './catalogUtils';
-import { useApp } from '@/stores/AppContext';
+import { useInquiry } from '@/stores/InquiryContext';
 
 interface CatalogSearchBarProps {
   value: string;
@@ -28,7 +28,7 @@ export const CatalogSearchBar: React.FC<CatalogSearchBarProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { addToCart } = useApp();
+  const openInquiry = useInquiry();
 
   // Sync internal query when prop changes
   useEffect(() => {
@@ -78,19 +78,7 @@ export const CatalogSearchBar: React.FC<CatalogSearchBarProps> = ({
         .slice(0, 3)
     : products.slice(0, 3);
 
-  const handleAddToCart = (e: React.MouseEvent, p: Product) => {
-    e.stopPropagation();
-    addToCart({
-      id: p.id,
-      title: p.name,
-      category: p.domain === 'equipment' ? 'equipment' : 'beans',
-      price: p.price,
-      formattedPrice: p.formattedPrice,
-      image: p.images[0],
-      subtitle: p.brand,
-      quantity: 1,
-    });
-  };
+  const handleContact = (e: React.MouseEvent, product: Product) => { e.stopPropagation(); openInquiry(product); };
 
   return (
     <div className="relative w-full max-w-2xl" ref={dropdownRef}>
@@ -219,12 +207,12 @@ export const CatalogSearchBar: React.FC<CatalogSearchBarProps> = ({
 
                     <button
                       type="button"
-                      onClick={(e) => handleAddToCart(e, p)}
-                      title="Thêm vào Giỏ Hàng"
+                      onClick={(e) => handleContact(e, p)}
+                      title="Liên hệ tư vấn" aria-label={`Liên hệ tư vấn ${p.name}`}
                       className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--copper-accent)] text-white hover:bg-[var(--copper-light)] transition-colors cursor-pointer"
                     >
-                      <Plus size={13} />
-                      <span className="hidden sm:inline">Giỏ Hàng</span>
+                      <MessageCircle size={13} />
+                      <span className="hidden sm:inline">Liên hệ</span>
                     </button>
                   </div>
                 ))

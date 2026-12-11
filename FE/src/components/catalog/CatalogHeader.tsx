@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ProductDomain } from '@/types/product';
+import BreadcrumbTrail from '@/components/shared/BreadcrumbTrail';
 
 interface CatalogHeaderProps {
   activeDomain: ProductDomain;
@@ -17,6 +18,7 @@ export const CatalogHeader: React.FC<CatalogHeaderProps> = ({
   return (
     <header className="pt-28 pb-8 border-b border-[var(--cream-shadow)]">
       <div className="max-w-[var(--container-max)] mx-auto px-6 md:px-12">
+        <BreadcrumbTrail current="Thiết Bị & Nguyên Liệu Cà Phê" />
         {/* Editorial Chapter Label */}
         <div className="flex items-center gap-3 mb-4">
           <span className="font-mono text-xs tracking-[0.14em] uppercase text-[var(--copper-accent)] font-medium">
