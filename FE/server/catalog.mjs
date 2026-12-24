@@ -81,7 +81,7 @@ export async function catalog(resource,slug,q) {
     sql=category?'SELECT Id,Code,Name,Domain,DisplayOrder FROM Category':'SELECT Id,Code,Name FROM Brand';where.push('IsActive=1');
     if(category) filter('domain','Domain');
     search('Name','Code');
-    sort=category?'DisplayOrder,Id':'Name,Id';sorts={name:'Name',code:'Code',createdAt:'CreatedAt',...(category?{displayOrder:'DisplayOrder'}:{})};
+    sort=category?'DisplayOrder ASC,CreatedAt ASC,Id ASC':'Name,Id';sorts={name:'Name',code:'Code',createdAt:'CreatedAt',...(category?{displayOrder:'DisplayOrder'}:{})};
   } else if (resource==='banners') {
     sql='SELECT * FROM Banners';where.push('ArchivedAt IS NULL AND PublishedAt IS NOT NULL');search('Title','AltText');
     sort=q.get('sortDir')==='asc'?'DisplayOrder,Id':'DisplayOrder DESC,Id';sorts={name:'Title',title:'Title',createdAt:'CreatedAt',displayOrder:'DisplayOrder'};map=bannerPublic;

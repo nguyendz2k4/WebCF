@@ -48,7 +48,6 @@ async function main() {
       await page.goto(origin + '/admin/' + resource);
       await page.getByRole('button', { name: 'Thêm ' + singular, exact: true }).click();
       await page.locator('input[name=name]').fill(prefix + '-' + resource);
-      await page.locator('input[name=code]').fill(prefix + '-' + resource);
       await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
       const record = await pageRecord(resource, prefix + '-' + resource);

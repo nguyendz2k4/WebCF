@@ -2,13 +2,14 @@
 import dynamic from 'next/dynamic';
 import { useState } from "react";
 import { Search, Plus, Download, Pencil, Trash2, X, Coffee, ChevronLeft, ChevronRight, Check, ShieldCheck, Eye } from "lucide-react";
-import { configs, money, type Dataset, type Row } from "./model";
+import { configs, money, type Dataset, type Field, type Row } from "./model";
 import { csvCell, isSafeImageUrl } from "@/lib/security";
 import ProductImagePicker from './ProductImagePicker';
 import ProductEditor from './ProductEditor';
 import { Badge, Modal } from './AdminPrimitives';
 
 const ArticleSectionsEditor = dynamic(() => import('./ArticleSectionsEditor'), { ssr: false, loading: () => <p role="status">Đang mở nội dung bài viết…</p> });
+
 export default function Manager({
   section,
   data,
@@ -38,6 +39,7 @@ export default function Manager({
   const [deleting, setDeleting] = useState<Row | null>(null);
   const [view, setView] = useState<Row | null>(null);
   const [error, setError] = useState("");
+
   const permissionName: Record<string, string> = { products: 'Products', articles: 'Articles', categories: 'Categories', brands: 'Brands', orders: 'Orders', contacts: 'Contacts' };
   const can = (action: string) => permissions.includes(`Permissions.${permissionName[section]}.${action}`);
   const canCreate = ['products', 'articles'].includes(section) ? can('Create') : ['categories', 'brands'].includes(section) && can('Manage');
@@ -49,18 +51,48 @@ export default function Manager({
     : section === 'contacts' ? field === 'status'
     : ['products', 'articles'].includes(section) && field === 'status' ? false
     : section === 'products' && existingEditor && ['price', 'priceType'].includes(field) ? false : true;
+
+  const nextCategoryOrder = () =>
+    rows.reduce((max, r) => Math.max(max, Number(r.displayOrder) || 0), 0) + 1;
+
+  const fields = inventory
+    ? config.fields
+    : config.fields.map((f) =>
+        section === "products" && ["categoryId", "brandId"].includes(f.key)
+          ? { ...f, options: [...new Set([...data[f.key === "categoryId" ? "categories" : "brands"].map((row) => row.id), ...(editor?.[f.key] ? [String(editor[f.key])] : [])])] }
+          : f,
+      );
+
+  const displayLabel = (f: Field | undefined, raw: unknown): string => {
+    const str = String(raw ?? "");
+    if (!f) return str || "—";
+    if (["categoryId", "brandId"].includes(f.key)) {
+      return String(data[f.key === "categoryId" ? "categories" : "brands"].find(row => row.id === str)?.name ?? (str || "—"));
+    }
+    return f.optionLabels?.[str] ?? (str || "—");
+  };
+
   const filterKey = inventory
     ? "availability"
     : section === "products"
       ? "categoryId"
-      : config.fields.some((f) => f.key === "status")
-        ? "status"
-        : "";
+      : section === "categories"
+        ? "domain"
+        : config.fields.some((f) => f.key === "status")
+          ? "status"
+          : "";
+  const filterField = fields.find((f) => f.key === filterKey);
+
   const filtered = rows.filter(
     (r) =>
       (!query ||
         Object.values(r).some((v) =>
           String(v)
+            .toLocaleLowerCase("vi")
+            .includes(query.toLocaleLowerCase("vi")),
+        ) ||
+        fields.some((f) =>
+          displayLabel(f, r[f.key])
             .toLocaleLowerCase("vi")
             .includes(query.toLocaleLowerCase("vi")),
         )) &&
@@ -73,16 +105,10 @@ export default function Manager({
   );
   const pages = Math.max(1, Math.ceil(filtered.length / 8));
   const current = Math.min(page, pages);
-  const fields = inventory
-    ? config.fields
-    : config.fields.map((f) =>
-        section === "products" && ["categoryId", "brandId"].includes(f.key)
-          ? { ...f, options: [...new Set([...data[f.key === "categoryId" ? "categories" : "brands"].map((row) => row.id), ...(editor?.[f.key] ? [String(editor[f.key])] : [])])] }
-          : f,
-      );
+
   const visibleColumns: Record<string, string[]> = {
     products: ["name", "sku", "categoryId", "price", "availability", "status"],
-    categories: ["name", "code", "domain", "status"],
+    categories: ["name", "domain", "displayOrder", "status"],
     brands: ["name", "status"],
     inventory: ["name", "sku", "categoryId", "availability"],
     orders: ["name", "customer", "total", "date", "status", "payment"],
@@ -91,7 +117,8 @@ export default function Manager({
     contacts: ["name", "phone", "subject", "status"],
     payments: ["name", "order", "customer", "total", "method", "date", "status"],
   };
-  const columns = visibleColumns[section].map((key) => fields.find((f) => f.key === key)!);
+  const columns = visibleColumns[section].map((colKey) => fields.find((f) => f.key === colKey)!);
+
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editor || busy || imageUploading) return;
@@ -101,9 +128,17 @@ export default function Manager({
       if (section === 'products' && ['slug', 'sku'].includes(f.key)) continue;
       if (!editable(f.key)) continue;
       const v = String(values.get(f.key) || "").trim();
-      if (!v && !f.optional) {
-        setError(`Vui lòng nhập ${f.label.toLowerCase()}.`);
-        return;
+      if (!v) {
+        if (section === "categories" && f.key === "displayOrder") {
+          updated.displayOrder = existingEditor ? Number(editor.displayOrder) || 1 : nextCategoryOrder();
+          continue;
+        }
+        if (!f.optional) {
+          setError(`Vui lòng nhập ${f.label.toLowerCase()}.`);
+          return;
+        }
+        updated[f.key] = "";
+        continue;
       }
       if (
         f.type === "number" &&
@@ -112,7 +147,10 @@ export default function Manager({
         setError(`${f.label} phải là số nguyên không âm hợp lệ.`);
         return;
       }
-      if (["slug", "code"].includes(f.key) && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) { setError(f.label + " chỉ gồm chữ thường, số và dấu gạch ngang."); return; }
+      if (["slug", "code"].includes(f.key) && v && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) {
+        setError(f.label + " chỉ gồm chữ thường, số và dấu gạch ngang.");
+        return;
+      }
       if (v.length > (f.type === 'textarea' ? 20000 : 2000)) { setError(f.label + " quá dài."); return; }
       if (f.type === 'url' && v && !isSafeImageUrl(v)) { setError("URL ảnh phải thuộc nguồn ảnh được cho phép."); return; }
       if (f.type === 'select' && !f.options?.includes(v)) { setError(f.label + " không hợp lệ."); return; }
@@ -133,27 +171,29 @@ export default function Manager({
       rows.some(
         (r) =>
           r.id !== updated.id &&
-          String(r[unique]).toLowerCase() ===
-            String(updated[unique]).toLowerCase(),
+          String(r[unique]).toLocaleLowerCase("vi") ===
+            String(updated[unique]).toLocaleLowerCase("vi"),
       )
     ) {
-      setError("Mã hoặc tên này đã tồn tại. Vui lòng sử dụng giá trị khác.");
+      setError("Tên này đã tồn tại. Vui lòng sử dụng tên khác.");
       return;
     }
     const exists = rows.some(row => row.id === updated.id);
     if (await commit(key, updated._action === 'price' || ['orders', 'contacts'].includes(section) ? 'PATCH' : exists ? 'PUT' : 'POST', updated)) setEditor(null);
   }
+
   async function remove() {
     if (!deleting || busy) return;
     if (await commit(key, 'DELETE', deleting)) setDeleting(null);
   }
+
   function csv() {
     const escape = csvCell;
     const content =
       "\uFEFF" +
       [
         fields.map((f) => escape(f.label)).join(","),
-        ...filtered.map((r) => fields.map((f) => escape(r[f.key])).join(",")),
+        ...filtered.map((r) => fields.map((f) => escape(displayLabel(f, r[f.key]))).join(",")),
       ].join("\r\n");
     const url = URL.createObjectURL(
       new Blob([content], { type: "text/csv;charset=utf-8;" }),
@@ -165,6 +205,7 @@ export default function Manager({
     URL.revokeObjectURL(url);
     notify(`Đã xuất ${filtered.length} bản ghi theo bộ lọc hiện tại.`);
   }
+
   return (
     <>
       {section === "payments" && (
@@ -197,7 +238,9 @@ export default function Manager({
             <p>
               {inventory
                 ? "Trạng thái nhận đơn được chỉnh sửa tại mục Sản phẩm. Chưa có sổ số lượng tồn kho."
-                : "Xem, tìm kiếm và cập nhật dữ liệu của bạn."}
+                : section === "categories"
+                  ? "Mỗi danh mục thuộc 1 trong 2 nhóm: Thiết bị cà phê hoặc Nguyên liệu pha chế. Mã đường dẫn và thứ tự được tạo tự động."
+                  : "Xem, tìm kiếm và cập nhật dữ liệu của bạn."}
             </p>
           </div>
           <div className="adm-actions">
@@ -218,7 +261,7 @@ export default function Manager({
                         f.type === "select"
                           ? f.options?.[0] || ""
                           : f.type === "number"
-                            ? 0
+                            ? (section === "categories" && f.key === "displayOrder" ? nextCategoryOrder() : 0)
                             : f.key === 'content' ? '[{"body":[""]}]' : "",
                       ]),
                     ),
@@ -263,16 +306,22 @@ export default function Manager({
                   ? "Tất cả trạng thái nhận đơn"
                   : filterKey === "categoryId"
                     ? "Tất cả danh mục"
-                    : "Tất cả trạng thái"}
+                    : filterKey === "domain"
+                      ? "Tất cả nhóm sản phẩm"
+                      : "Tất cả trạng thái"}
               </option>
               {inventory ? (
                 <>
-                    <option value="low">Nhận đặt hàng</option>
-                    <option value="out">Ngừng nhận đơn</option>
+                  <option value="low">Nhận đặt hàng</option>
+                  <option value="out">Ngừng nhận đơn</option>
                 </>
               ) : (
                 Array.from(new Set(rows.map((r) => String(r[filterKey])))).map(
-                  (s) => <option key={s} value={s}>{filterKey === "categoryId" ? data.categories.find(row => row.id === s)?.name ?? s : s}</option>,
+                  (s) => (
+                    <option key={s} value={s}>
+                      {displayLabel(filterField, s)}
+                    </option>
+                  ),
                 )
               )}
             </select>
@@ -297,8 +346,6 @@ export default function Manager({
                     <td key={f.key}>
                       {f.key === "status" || f.key === "payment" ? (
                         <Badge value={r[f.key]} />
-                      ) : ["categoryId", "brandId"].includes(f.key) ? (
-                        String(data[f.key === "categoryId" ? "categories" : "brands"].find(row => row.id === r[f.key])?.name ?? "—")
                       ) : ["price", "total"].includes(f.key) ? (
                         <span className="adm-numeric">
                           {money(Number(r[f.key]))}
@@ -317,17 +364,13 @@ export default function Manager({
                           String(r[f.key]) + "T12:00:00",
                         ).toLocaleDateString("vi-VN")
                       ) : (
-                        String(r[f.key] ?? "—")
+                        displayLabel(f, r[f.key])
                       )}
                     </td>
                   ))}
                   {inventory && (
                     <td>
-                      <Badge
-                        value={
-                          String(r.availability)
-                        }
-                      />
+                      <Badge value={String(r.availability)} />
                     </td>
                   )}
                   <td>
@@ -370,16 +413,22 @@ export default function Manager({
             <div className="adm-empty">
               <Search size={28} />
               <h3>Chưa tìm thấy {config.singular}</h3>
-              <p>Thử thay đổi từ khóa, bộ lọc hoặc thêm bản ghi mới.</p>
-              <button
-                className="adm-secondary"
-                onClick={() => {
-                  setQuery("");
-                  setFilter("all");
-                }}
-              >
-                Xóa bộ lọc
-              </button>
+              <p>
+                {section === "categories"
+                  ? "Bấm “Thêm danh mục” ở góc trên để tạo các nhóm như Máy pha cà phê, Máy xay cà phê, Hạt cà phê đặc sản…"
+                  : "Thử thay đổi từ khóa, bộ lọc hoặc thêm bản ghi mới."}
+              </p>
+              {(query || filter !== "all") && (
+                <button
+                  className="adm-secondary"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                  }}
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -429,10 +478,12 @@ export default function Manager({
               ) : (
                 <label
                   key={f.key}
-                  className={f.type === "textarea" ? "adm-span-2" : ""}
+                  className={f.type === "textarea" || (section === "categories" && f.key === "name") ? "adm-span-2" : ""}
                 >
-                  {f.label}
-                  {!f.optional && <span className="adm-required"> *</span>}
+                  <span>
+                    {f.label}
+                    {!f.optional && <span className="adm-required"> *</span>}
+                  </span>
                   {f.type === "select" ? (
                     <select
                       name={f.key}
@@ -440,15 +491,18 @@ export default function Manager({
                       disabled={!editable(f.key)}
                       required={!f.optional}
                     >
-                      <option value="">Chọn {f.label.toLowerCase()}</option>
+                      {!f.options?.includes(String(editor[f.key] ?? "")) && (
+                        <option value="">Chọn {f.label.toLowerCase()}</option>
+                      )}
                       {f.options?.map((o) => (
-                        <option key={o} value={o}>{["categoryId", "brandId"].includes(f.key) ? data[f.key === "categoryId" ? "categories" : "brands"].find(row => row.id === o)?.name ?? o : o}</option>
+                        <option key={o} value={o}>{displayLabel(f, o)}</option>
                       ))}
                     </select>
                   ) : f.type === "textarea" ? (
                     <textarea
                       name={f.key}
                       defaultValue={editor[f.key]}
+                      placeholder={f.placeholder}
                       required={!f.optional}
                       rows={f.key === "content" ? 8 : 3}
                       readOnly={!editable(f.key)}
@@ -459,11 +513,17 @@ export default function Manager({
                       type={f.type === 'url' ? 'text' : f.type || "text"}
                       inputMode={f.type === 'url' ? 'url' : undefined}
                       defaultValue={editor[f.key]}
+                      placeholder={f.placeholder}
                       required={!f.optional}
                       readOnly={!editable(f.key)}
                       min={f.type === "number" ? 0 : undefined}
                       step={f.type === "number" ? 1 : undefined}
                     />
+                  )}
+                  {f.hint && (
+                    <small style={{ display: 'block', marginTop: 4, fontSize: 12, opacity: 0.75, fontWeight: 400 }}>
+                      {f.hint}
+                    </small>
                   )}
                 </label>
               ))}
@@ -504,8 +564,7 @@ export default function Manager({
               Bạn muốn xóa <strong>{deleting.name}</strong>?
             </p>
             <p>
-              Bản ghi sẽ bị xóa khỏi hệ thống. Thao tác này
-              không thể hoàn tác.
+              Bản ghi sẽ bị ẩn/lưu trữ khỏi cửa hàng công khai.
             </p>
           </div>
           <div className="adm-modal-footer">
@@ -530,10 +589,16 @@ export default function Manager({
                 <dd>
                   {["price", "total"].includes(f.key)
                     ? money(Number(view[f.key]))
-                    : String(view[f.key] ?? "—")}
+                    : displayLabel(f, view[f.key])}
                 </dd>
               </div>
             ))}
+            {section === "categories" && view.code && (
+              <div>
+                <dt>Đường dẫn tự động</dt>
+                <dd>{`/danh-muc/${view.domain}/${view.code}`}</dd>
+              </div>
+            )}
           </dl>
           <div className="adm-modal-footer">
             <button className="adm-secondary" onClick={() => setView(null)}>

@@ -65,7 +65,13 @@ test('Identity V2 and V3 password compatibility, live permissions, scoped sessio
 });
 test('catalog editor, publishing, version conflicts, media, archived visibility and role-specific writes',async()=>{
   category=(await staff('categories','POST',{name:'Máy pha',code:'may-pha',domain:'equipment',isActive:true},201)).data;
+  assert.equal(category.displayOrder,1);
+  const autoCat=(await staff('categories','POST',{name:'Máy xay cà phê',domain:'equipment',isActive:true},201)).data;
+  assert.equal(autoCat.code,'may-xay-ca-phe');assert.equal(autoCat.displayOrder,2);
+  const renamedCat=(await staff('categories/'+autoCat.id,'PUT',{name:'Máy xay chuyên nghiệp',domain:'equipment',displayOrder:2,isActive:true,version:autoCat.version})).data;
+  assert.equal(renamedCat.code,'may-xay-ca-phe');
   brand=(await staff('brands','POST',{name:'Aura',isActive:true},201)).data;
+  assert.equal(brand.code,'aura');
   const body={name:'Máy pha thử',shortDescription:'Đậm vị',domain:'equipment',brandId:brand.id,categoryId:category.id,
     priceMode:'fixed',price:15000,isAvailableForOrder:true,isPublished:true,warranty:'12 tháng',images:['/images/may.jpg'],content:{specificationGroups:[],sections:[],highlights:['Bền']}};
   await staff('products/editor','POST',{...body,warranty:''},400);

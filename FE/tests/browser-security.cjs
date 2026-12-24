@@ -99,8 +99,7 @@ async function main() {
     console.log('PASS: fake storage session denied; login verified; HttpOnly cookie; cross-origin/missing-header requests blocked');
     await page.goto(origin + '/admin/categories');
     await page.getByRole('button', { name: 'Thêm danh mục', exact: true }).click();
-    await page.getByLabel('Tên danh mục').fill(payload);
-    await page.getByLabel('Mã danh mục').fill('test-category');
+    await page.getByLabel('Tên danh mục *').fill(payload);
     failSave = true;
     await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'Không thể kết nối' }).waitFor();

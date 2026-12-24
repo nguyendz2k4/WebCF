@@ -18,7 +18,10 @@ import { MobileFilterDrawer } from './MobileFilterDrawer';
 
 const ITEMS_PER_PAGE = 12;
 
-export const CatalogClientView: React.FC<{ products: Product[] }> = ({ products }) => {
+export const CatalogClientView: React.FC<{
+  products: Product[];
+  categories?: { code: string; name: string; domain: string }[];
+}> = ({ products, categories }) => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -267,6 +270,7 @@ export const CatalogClientView: React.FC<{ products: Product[] }> = ({ products 
             onChange={handleSearchChange}
             domain={filters.domain}
             products={products.filter((p) => p.domain === filters.domain)}
+            categories={categories}
             onSelectCategory={handleCategoryChange}
             onOpenQuickSpec={handleOpenQuickSpec}
           />
@@ -279,6 +283,7 @@ export const CatalogClientView: React.FC<{ products: Product[] }> = ({ products 
         activeCategory={filters.category || 'all'}
         onSelectCategory={handleCategoryChange}
         allProducts={products}
+        categories={categories}
       />
 
       {/* 4. Main Catalog Content Area (Left Editorial Rail + Product Grid) */}

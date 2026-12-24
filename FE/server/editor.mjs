@@ -142,13 +142,30 @@ export async function edit(resource,id,method,action,b,session) {
   }
   else if(resource==='banners') changes={title:textField(b.title,200),imageUrl:bannerLink(b.imageUrl),linkUrl:b.linkUrl?bannerLink(b.linkUrl):null,altText:textField(b.altText,300),displayOrder:integer(b.displayOrder ?? 0,0,100000)};
   else {
-    const code=(resource==='brands' && !b.code?.trim()?old?.code || 'brand-'+id.replaceAll('-',''):textField(b.code,60)).toLowerCase();
-    requireValue(/^[a-z0-9_-]+$/.test(code));
-    changes={name:textField(b.name,120),code,isActive:bool(b.isActive,true)};
-    if(resource==='categories') Object.assign(changes,{domain:choice(b.domain,domains),displayOrder:integer(b.displayOrder ?? 0,0,2147483647)});
-    if(resource==='brands') {
-      const collator=new Intl.Collator('vi',{sensitivity:'base'});
-      requireValue(!(await all('SELECT Name FROM Brand WHERE Id<>?',id)).some(r=>collator.compare(r.name,changes.name)===0),400,'Tên thương hiệu đã tồn tại.');
+    const name=textField(b.name,120);
+    const collator=new Intl.Collator('vi',{sensitivity:'base'});
+    const dupLabel=resource==='brands'?'Tên thương hiệu đã tồn tại.':'Tên danh mục đã tồn tại.';
+    requireValue(!(await all('SELECT Name FROM '+table+' WHERE Id<>?',id)).some(r=>collator.compare(r.name,name)===0),400,dupLabel);
+    let code;
+    if (b.code!=null && String(b.code).trim()!=='') {
+      code=textField(b.code,60).toLowerCase();
+      requireValue(/^[a-z0-9_-]+$/.test(code));
+      requireValue(!await one('SELECT 1 FROM '+table+' WHERE Code=? AND Id<>?',code,id),400,'Mã đã tồn tại.');
+    } else if (old?.code) {
+      code=old.code;
+    } else {
+      const baseCode=slug(name).slice(0,50).replace(/-$/,'') || (resource==='categories'?'danh-muc':'thuong-hieu');
+      code=baseCode;
+      for (let suffix=2; await one('SELECT 1 FROM '+table+' WHERE Code=? AND Id<>?',code,id); suffix++) {
+        code=`${baseCode}-${suffix}`;
+      }
+    }
+    changes={name,code,isActive:bool(b.isActive,true)};
+    if(resource==='categories') {
+      const nextOrder=b.displayOrder==null || b.displayOrder===''
+        ? (old?.displayOrder ?? ((await one('SELECT coalesce(max(DisplayOrder),0)+1 AS n FROM Category'))?.n || 1))
+        : integer(b.displayOrder,0,2147483647);
+      Object.assign(changes,{domain:choice(b.domain,domains),displayOrder:nextOrder});
     }
   }
   const {images,...values}=changes;

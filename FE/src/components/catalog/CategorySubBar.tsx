@@ -10,15 +10,26 @@ interface CategorySubBarProps {
   activeCategory: string;
   onSelectCategory: (slug: string) => void;
   allProducts: Product[];
+  categories?: { code: string; name: string; domain: string }[];
 }
 
 export const CategorySubBar: React.FC<CategorySubBarProps> = ({
   domain,
   activeCategory,
-  onSelectCategory,
+  onSelectCategory: _onSelectCategory,
   allProducts,
+  categories: dynamicCategories,
 }) => {
-  const categories = domain === 'equipment' ? EQUIPMENT_CATEGORIES : INGREDIENT_CATEGORIES;
+  const categories = dynamicCategories
+    ? [
+        { slug: 'all', label: domain === 'equipment' ? 'Tất cả thiết bị' : 'Tất cả nguyên liệu' },
+        ...dynamicCategories
+          .filter((item) => item.domain === domain)
+          .map((item) => ({ slug: item.code, label: item.name })),
+      ]
+    : domain === 'equipment'
+      ? EQUIPMENT_CATEGORIES
+      : INGREDIENT_CATEGORIES;
 
   // Compute category count dynamically
   const getCategoryCount = (slug: string) => {

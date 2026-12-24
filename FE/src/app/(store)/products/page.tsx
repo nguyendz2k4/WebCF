@@ -2,7 +2,7 @@ import PageSeoMedia from '@/components/shared/PageSeoMedia';
 import { buildPublicMetadata, SITE_URL } from '@/lib/site';
 import { withPageSeo } from '@/lib/page-seo';
 import React, { Suspense } from 'react';
-import { getProducts, getBrands } from '@/lib/public-data';
+import { getProducts, getBrands, getCategories } from '@/lib/public-data';
 import Link from 'next/link';
 import { PageSchema } from '@/components/shared/PageSchema';
 import { permanentRedirect } from 'next/navigation';
@@ -73,8 +73,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     const category = typeof query.category === 'string' && query.category !== 'all' ? `/${encodeURIComponent(query.category)}` : '';
     if (['equipment', 'ingredients'].includes(domain)) permanentRedirect(`/danh-muc/${domain}${category}`);
   }
-  const products = await getProducts();
-  const brands = await getBrands();
+  const [products, brands, categories] = await Promise.all([getProducts(), getBrands(), getCategories()]);
   return (
     <PageSeoMedia path={'/products'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
       <PageSchema name="Thiết Bị & Nguyên Liệu Cà Phê" path="/products" type="CollectionPage" />
@@ -84,7 +83,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       {/* Main Catalog View wrapped in Suspense */}
       <div className="flex-1">
         <Suspense fallback={<CatalogLoadingSkeleton />}>
-          <CatalogClientView products={products} />
+          <CatalogClientView products={products} categories={categories} />
         </Suspense>
         <nav aria-label="Thương hiệu" className="max-w-[var(--container-max)] mx-auto px-6 md:px-12 py-8 flex flex-wrap gap-4">
           {brands.map(brand => <Link className="border rounded-full px-4 py-3" key={brand.code} href={`/thuong-hieu/${brand.code}`}>{brand.name}</Link>)}

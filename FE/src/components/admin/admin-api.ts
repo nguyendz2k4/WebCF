@@ -64,7 +64,7 @@ export function adminMutation(resource: string, method: 'POST' | 'PUT' | 'PATCH'
       if (method === 'POST') Object.assign(body, { priceMode: row.priceType, price: row.priceType === 'contact' ? null : row.price });
       break;
     }
-    case 'categories': case 'brands': body = { name: row.name, code: row.code, isActive: row.status === 'Đang hiển thị', ...(resource === 'categories' ? { domain: row.domain, displayOrder: row.displayOrder } : {}) }; break;
+    case 'categories': case 'brands': body = { name: row.name, ...(typeof row.code === 'string' && row.code.trim() ? { code: row.code.trim() } : {}), isActive: row.status === 'Đang hiển thị', ...(resource === 'categories' ? { domain: row.domain, ...(row.displayOrder !== '' && row.displayOrder !== undefined ? { displayOrder: Number(row.displayOrder) } : {}) } : {}) }; break;
     case 'articles': {
       const sections: unknown = JSON.parse(String(row.content));
       if (!Array.isArray(sections) || !sections.every(s => isRecord(s) && Array.isArray(s.body) && s.body.every(x => typeof x === 'string'))) throw new Error('Nội dung phải là mảng JSON gồm các mục có body là danh sách đoạn văn.');

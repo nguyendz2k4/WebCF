@@ -73,7 +73,7 @@ const payments=`SELECT e.Id,coalesce(nullif(e.ExternalReference,''),e.Id) AS Nam
 // Filter columns and ordering expressions are fixed by each resource contract.
 const listOptions={
   products:['Product',['Name','Sku','Slug'],['CategoryId','BrandId','Domain','IsPublished'],['CreatedAt','Name','Price'],'CreatedAt DESC'],
-  categories:['Category',['Name','Code'],[],['DisplayOrder','Name','Code','CreatedAt'],'DisplayOrder'],
+  categories:['Category',['Name','Code'],[],['DisplayOrder','Name','Code','CreatedAt'],'DisplayOrder ASC,CreatedAt ASC'],
   brands:['Brand',['Name','Code'],[],['Name','Code','CreatedAt'],'Name'],
   articles:['NewsArticle',['Title','AuthorName'],['CategoryCode'],['CreatedAt','Title','PublishedAt'],'CreatedAt DESC'],
   banners:['Banners',['Title','AltText'],[],['DisplayOrder','Title','CreatedAt'],'DisplayOrder DESC'],

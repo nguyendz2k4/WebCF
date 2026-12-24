@@ -1,4 +1,5 @@
 import { isRecord } from '@/lib/contracts';
+
 export type Row = { id: string; [key: string]: string | number };
 export type Dataset = Record<string, Row[]>;
 export type Field = {
@@ -6,8 +7,36 @@ export type Field = {
   label: string;
   type?: "number" | "email" | "date" | "textarea" | "select" | "url";
   options?: string[];
+  optionLabels?: Record<string, string>;
+  placeholder?: string;
+  hint?: string;
   optional?: boolean;
 };
+
+export const domainLabels: Record<string, string> = {
+  equipment: "Thiết bị cà phê",
+  ingredients: "Nguyên liệu pha chế",
+};
+
+export const priceTypeLabels: Record<string, string> = {
+  fixed: "Giá cố định",
+  from: "Giá từ",
+  contact: "Liên hệ báo giá",
+};
+
+export const articleCategoryLabels: Record<string, string> = {
+  "new-products": "Sản phẩm mới",
+  "market-trends": "Xu hướng thị trường",
+  "barista-tech": "Kỹ thuật Barista",
+};
+
+export const contactServiceLabels: Record<string, string> = {
+  "full-setup": "Tư vấn mở quán trọn gói",
+  equipment: "Thiết bị pha chế",
+  "coffee-beans": "Nguồn hạt cà phê",
+  "bar-training": "Đào tạo Barista",
+};
+
 export const configs: Record<
   string,
   { title: string; singular: string; description: string; fields: Field[] }
@@ -19,11 +48,11 @@ export const configs: Record<
     fields: [
       { key: "name", label: "Tên sản phẩm" },
       { key: "slug", label: "Đường dẫn sản phẩm", optional: true },
-      { key: "domain", label: "Nhóm sản phẩm", type: "select", options: ["equipment", "ingredients"] },
+      { key: "domain", label: "Nhóm sản phẩm", type: "select", options: ["equipment", "ingredients"], optionLabels: domainLabels },
       { key: "sku", label: "Mã sản phẩm", optional: true },
       { key: "categoryId", label: "Danh mục", type: "select" },
       { key: "brandId", label: "Thương hiệu", type: "select" },
-      { key: "priceType", label: "Kiểu giá", type: "select", options: ["fixed", "from", "contact"] },
+      { key: "priceType", label: "Kiểu giá", type: "select", options: ["fixed", "from", "contact"], optionLabels: priceTypeLabels },
       { key: "price", label: "Giá bán (₫)", type: "number" },
       { key: "availability", label: "Nhận đơn", type: "select", options: ["Nhận đặt hàng", "Ngừng nhận đơn"] },
       {
@@ -41,19 +70,36 @@ export const configs: Record<
   categories: {
     title: "Danh mục",
     singular: "danh mục",
-    description: "Sắp xếp sản phẩm để khách hàng dễ dàng tìm thấy.",
+    description: "Phân loại sản phẩm con trong 2 nhóm Thiết bị cà phê & Nguyên liệu pha chế (ví dụ: Máy pha cà phê, Máy xay, Hạt cà phê…).",
     fields: [
-      { key: "name", label: "Tên danh mục" },
-      { key: "code", label: "Mã danh mục" },
-      { key: "domain", label: "Nhóm sản phẩm", type: "select", options: ["equipment", "ingredients"] },
-      { key: "displayOrder", label: "Thứ tự hiển thị", type: "number" },
+      {
+        key: "name",
+        label: "Tên danh mục",
+        placeholder: "Ví dụ: Máy pha cà phê, Hạt cà phê đặc sản…",
+      },
+      {
+        key: "domain",
+        label: "Nhóm sản phẩm",
+        type: "select",
+        options: ["equipment", "ingredients"],
+        optionLabels: domainLabels,
+      },
+      {
+        key: "displayOrder",
+        label: "Thứ tự hiển thị",
+        type: "number",
+        optional: true,
+        hint: "Tự tăng theo thứ tự thêm mới (1, 2, 3…). Số nhỏ hiển thị trước, có thể sửa lại.",
+      },
       { key: "status", label: "Hiển thị", type: "select", options: ["Đang hiển thị", "Ẩn"] },
     ],
   },
   brands: {
-    title: "Thương hiệu", singular: "thương hiệu", description: "Quản lý thương hiệu của sản phẩm.",
+    title: "Thương hiệu",
+    singular: "thương hiệu",
+    description: "Quản lý thương hiệu của sản phẩm (ví dụ: Sanremo, Mahlkönig, Aura Lab, 1883…).",
     fields: [
-      { key: "name", label: "Tên thương hiệu" },
+      { key: "name", label: "Tên thương hiệu", placeholder: "Ví dụ: Sanremo, Mahlkönig, Aura…" },
       { key: "status", label: "Hiển thị", type: "select", options: ["Đang hiển thị", "Ẩn"] },
     ],
   },
@@ -117,8 +163,14 @@ export const configs: Record<
     description: "Quản lý câu chuyện, kiến thức và tin tức của Aura.",
     fields: [
       { key: "name", label: "Tiêu đề" },
-      { key: "slug", label: "Đường dẫn (slug)" },
-      { key: "category", label: "Chuyên mục", type: "select", options: ["new-products", "market-trends", "barista-tech"] },
+      { key: "slug", label: "Đường dẫn (slug)", optional: true, placeholder: "Để trống để tự tạo từ tiêu đề" },
+      {
+        key: "category",
+        label: "Chuyên mục",
+        type: "select",
+        options: ["new-products", "market-trends", "barista-tech"],
+        optionLabels: articleCategoryLabels,
+      },
       { key: "author", label: "Tác giả" },
       {
         key: "status",
@@ -139,7 +191,7 @@ export const configs: Record<
       { key: "name", label: "Khách hàng" },
       { key: "email", label: "Email", type: "email" },
       { key: "phone", label: "Số điện thoại" },
-      { key: "subject", label: "Chủ đề" },
+      { key: "subject", label: "Chủ đề", optionLabels: contactServiceLabels },
       {
         key: "status",
         label: "Tiến độ",
@@ -185,12 +237,14 @@ export const configs: Record<
     ],
   },
 };
+
 export const money = (n: number) =>
   new Intl.NumberFormat("vi-VN", {
     style: "currency",
     currency: "VND",
     maximumFractionDigits: 0,
   }).format(n);
+
 export function createEmptyData(): Dataset {
   return {
     products: [],

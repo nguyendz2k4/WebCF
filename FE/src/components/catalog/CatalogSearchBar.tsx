@@ -12,6 +12,7 @@ interface CatalogSearchBarProps {
   onChange: (query: string) => void;
   domain: ProductDomain;
   products: Product[];
+  categories?: { code: string; name: string; domain: string }[];
   onSelectCategory: (catSlug: string) => void;
   onOpenQuickSpec: (product: Product) => void;
 }
@@ -21,6 +22,7 @@ export const CatalogSearchBar: React.FC<CatalogSearchBarProps> = ({
   onChange,
   domain,
   products,
+  categories: dynamicCategories,
   onSelectCategory,
   onOpenQuickSpec,
 }) => {
@@ -62,7 +64,13 @@ export const CatalogSearchBar: React.FC<CatalogSearchBarProps> = ({
     }
   };
 
-  const categories = domain === 'equipment' ? EQUIPMENT_CATEGORIES.slice(1) : INGREDIENT_CATEGORIES.slice(1);
+  const categories = dynamicCategories
+    ? dynamicCategories
+        .filter((item) => item.domain === domain)
+        .map((item) => ({ slug: item.code, label: item.name }))
+    : domain === 'equipment'
+      ? EQUIPMENT_CATEGORIES.slice(1)
+      : INGREDIENT_CATEGORIES.slice(1);
 
   // Top 3 matching product previews
   const matchingProducts = query.trim()
@@ -132,27 +140,29 @@ export const CatalogSearchBar: React.FC<CatalogSearchBarProps> = ({
       {isOpen && (
         <div className="absolute top-full left-0 right-0 mt-2 bg-[var(--cream-base)] border border-[var(--cream-shadow)] rounded-2xl shadow-xl z-50 overflow-hidden divide-y divide-[var(--cream-shadow)]">
           {/* 1. Category Shortcuts */}
-          <div className="p-4 bg-[var(--cream-deep)]/40">
-            <span className="block text-[11px] uppercase tracking-[0.12em] font-medium text-[var(--espresso-light)] mb-2.5">
-              Danh Mục Gợi Ý
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat.slug}
-                  type="button"
-                  onClick={() => {
-                    onSelectCategory(cat.slug);
-                    setIsOpen(false);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-[var(--cream-base)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
-                >
-                  <span>{cat.label}</span>
-                  <ArrowUpRight size={12} className="text-[var(--espresso-light)]" />
-                </button>
-              ))}
+          {categories.length > 0 && (
+            <div className="p-4 bg-[var(--cream-deep)]/40">
+              <span className="block text-[11px] uppercase tracking-[0.12em] font-medium text-[var(--espresso-light)] mb-2.5">
+                Danh Mục Gợi Ý
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    onClick={() => {
+                      onSelectCategory(cat.slug);
+                      setIsOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs bg-[var(--cream-base)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
+                  >
+                    <span>{cat.label}</span>
+                    <ArrowUpRight size={12} className="text-[var(--espresso-light)]" />
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 2. Top Matching Product Previews */}
           <div className="p-4">
