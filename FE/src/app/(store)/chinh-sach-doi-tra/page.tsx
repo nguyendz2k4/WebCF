@@ -1,6 +1,7 @@
 import PageSeoMedia from '@/components/shared/PageSeoMedia';
 import { withPageSeo } from '@/lib/page-seo';
 import { PageSchema } from '@/components/shared/PageSchema';
+import { buildPublicMetadata } from '@/lib/site';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -8,11 +9,11 @@ import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { RefreshCw, CheckCircle2, AlertCircle, Wrench, DollarSign, Phone } from 'lucide-react';
 
-const defaultMetadata: Metadata = {
-  alternates: { canonical: '/chinh-sach-doi-tra' },
+const defaultMetadata: Metadata = buildPublicMetadata({
+  canonical: '/chinh-sach-doi-tra',
   title: 'Chính Sách Đổi Trả & Hoàn Tiền | Aura Coffee Solutions',
   description: 'Quy định về đổi trả sản phẩm, kiểm định lỗi kỹ thuật và xử lý khiếu nại tại Aura Coffee Solutions.',
-};
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   return withPageSeo('/chinh-sach-doi-tra', defaultMetadata);

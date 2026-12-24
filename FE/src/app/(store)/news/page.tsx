@@ -3,14 +3,15 @@ import BreadcrumbTrail from '@/components/shared/BreadcrumbTrail';
 import { withPageSeo } from '@/lib/page-seo';
 import React from 'react';
 import { PageSchema } from '@/components/shared/PageSchema';
+import { buildPublicMetadata } from '@/lib/site';
 import { getArticles } from '@/lib/public-data';
 import type { Metadata } from 'next';
 import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { NewsClientView } from '@/components/news';
 
-const defaultMetadata: Metadata = {
-  alternates: { canonical: '/news' },
+const defaultMetadata: Metadata = buildPublicMetadata({
+  canonical: '/news',
   title: 'Tin Tức & Thị Trường Cà Phê | Aura Coffee Journal',
   description:
     'Cập nhật thông tin sản phẩm mới, phân tích biến động thị trường F&B specialty coffee, cẩm nang kỹ thuật barista và bí quyết vận hành quầy bar chuẩn atelier.',
@@ -22,7 +23,7 @@ const defaultMetadata: Metadata = {
     'aura coffee journal',
     'specialty coffee việt nam',
   ],
-};
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   return withPageSeo('/news', defaultMetadata);

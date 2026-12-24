@@ -24,6 +24,7 @@
     "preview:cf": "opennextjs-cloudflare preview -- --local --ip 127.0.0.1 --port 8787 --local-protocol https --var APP_ORIGIN:https://127.0.0.1:8787",
     "deploy:cf": "opennextjs-cloudflare deploy",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "admin:set": "node scripts/admin-account.mjs",
     "data:import:local": "node scripts/import-local.mjs",
     "cf:typegen": "wrangler types --strict-vars false --env-interface CloudflareEnv cloudflare-env.d.ts"
   },

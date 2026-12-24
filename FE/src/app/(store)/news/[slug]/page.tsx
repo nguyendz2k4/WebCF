@@ -3,7 +3,7 @@ import ShareActions from '@/components/shared/ShareActions';
 import React from 'react';
 import { prepareArticleHtml } from '@/lib/article-html';
 import { youtubeEmbedUrl } from '@/lib/article-content';
-import { absoluteUrl, SITE_URL } from '@/lib/site';
+import { absoluteUrl, buildPublicMetadata, SITE_URL } from '@/lib/site';
 import { JsonLd } from '@/components/shared/JsonLd';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -29,22 +29,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!article) {
     return {
       title: 'Không tìm thấy bài viết | Aura Coffee',
+      robots: { index: false, follow: true },
     };
   }
 
-  return withPageSeo(`/news/${article.slug}`, {
-    title: `${article.title} | Aura Coffee Journal`,
-    description: article.excerpt,
-    alternates: { canonical: `/news/${article.slug}` },
-    keywords: [...article.tags, 'Aura Coffee Solutions', 'Tin tức cà phê'],
-    openGraph: {
-      type: 'article',
-      url: absoluteUrl(`/news/${article.slug}`),
-      title: article.title,
+  const validDate =
+    /^\d{4}-\d{2}-\d{2}T/.test(article.publishedAt) && Number.isFinite(Date.parse(article.publishedAt))
+      ? new Date(article.publishedAt).toISOString()
+      : undefined;
+
+  return withPageSeo(
+    `/news/${article.slug}`,
+    buildPublicMetadata({
+      canonical: `/news/${article.slug}`,
+      title: `${article.title} | Aura Coffee Journal`,
+      ogTitle: article.title,
       description: article.excerpt,
-      images: [{ url: article.coverImage }],
-    },
-  });
+      keywords: [...article.tags, 'Aura Coffee Solutions', 'Tin tức cà phê'],
+      type: 'article',
+      publishedTime: validDate,
+      ...(article.coverImage ? { images: [{ url: article.coverImage, alt: article.title }] } : {}),
+    }),
+  );
 }
 
 export default async function ArticleDetailPage({ params }: PageProps) {
@@ -67,7 +73,12 @@ export default async function ArticleDetailPage({ params }: PageProps) {
           description: article.excerpt, image: absoluteUrl(article.coverImage), inLanguage: 'vi-VN',
           ...(/^\d{4}-\d{2}-\d{2}T/.test(article.publishedAt) && Number.isFinite(Date.parse(article.publishedAt)) ? { datePublished: new Date(article.publishedAt).toISOString() } : {}),
           author: { '@type': 'Person', name: article.author.name },
-          publisher: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: 'Aura Coffee Solutions' } },
+          publisher: {
+            '@type': 'Organization',
+            '@id': `${SITE_URL}/#organization`,
+            name: 'Aura Coffee Solutions',
+            logo: { '@type': 'ImageObject', url: absoluteUrl('/icons/icon-512.png') },
+          } },
         { '@type': 'BreadcrumbList', itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Trang Chủ', item: absoluteUrl('/') },
           { '@type': 'ListItem', position: 2, name: 'Tin Tức', item: absoluteUrl('/news') },

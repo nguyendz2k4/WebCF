@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NEWS_TOPICS } from '@/lib/news-categories';
 import { getArticles } from '@/lib/public-data';
-import { absoluteUrl } from '@/lib/site';
+import { absoluteUrl, buildPublicMetadata } from '@/lib/site';
 import { JsonLd } from '@/components/shared/JsonLd';
 import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
@@ -18,7 +18,15 @@ function resolve(slug: string) {
 import { withPageSeo } from '@/lib/page-seo';
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const topic = resolve((await params).slug);
-  return withPageSeo(`/news/category/${topic.id}`, { title: `${topic.label} | Aura Coffee Journal`, description: `Bài viết về ${topic.label.toLocaleLowerCase('vi')} từ Aura Coffee Solutions.`, alternates: { canonical: `/news/category/${topic.id}` } });
+  return withPageSeo(
+    `/news/category/${topic.id}`,
+    buildPublicMetadata({
+      canonical: `/news/category/${topic.id}`,
+      title: `${topic.label} | Aura Coffee Journal`,
+      description: `Tổng hợp bài viết chuyên sâu về ${topic.label.toLocaleLowerCase('vi')}, xu hướng thiết bị pha chế và vận hành quán từ Aura Coffee Solutions.`,
+      keywords: [topic.label, 'Aura Coffee Journal', 'tin tức cà phê', 'specialty coffee'],
+    }),
+  );
 }
 export default async function Page({ params }: Props) {
   const topic = resolve((await params).slug);

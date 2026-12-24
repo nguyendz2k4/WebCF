@@ -3,13 +3,16 @@ import BreadcrumbTrail from '@/components/shared/BreadcrumbTrail';
 import { withPageSeo } from '@/lib/page-seo';
 import React from 'react';
 import { PageSchema } from '@/components/shared/PageSchema';
+import { JsonLd } from '@/components/shared/JsonLd';
+import { absoluteUrl, buildPublicMetadata } from '@/lib/site';
+import { CONTACT_FAQS } from '@/data/contact';
 import type { Metadata } from 'next';
 import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { ContactInfo, ContactForm, ContactFaq } from '@/components/contact';
 
-const defaultMetadata: Metadata = {
-  alternates: { canonical: '/contact' },
+const defaultMetadata: Metadata = buildPublicMetadata({
+  canonical: '/contact',
   title: 'Liên Hệ Tư Vấn Giải Pháp Cà Phê Atelier | Aura Coffee Solutions',
   description:
     'Kết nối trực tiếp với đội ngũ chuyên gia Aura Coffee Solutions. Đặt lịch trải nghiệm máy pha espresso tại Showroom, nhận tư vấn layout quầy bar và báo giá giải pháp trọn gói cho quán cà phê.',
@@ -21,7 +24,7 @@ const defaultMetadata: Metadata = {
     'tư vấn quầy bar cà phê',
     'cung cấp hạt cà phê specialty',
   ],
-};
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   return withPageSeo('/contact', defaultMetadata);
@@ -31,6 +34,16 @@ export default function ContactPage() {
   return (
     <PageSeoMedia path={'/contact'}><main className="min-h-screen flex flex-col bg-[var(--cream-base)]">
       <PageSchema name="Liên Hệ Aura Coffee Solutions" path="/contact" type="ContactPage" />
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        '@id': `${absoluteUrl('/contact')}#faq`,
+        mainEntity: CONTACT_FAQS.map(faq => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+        })),
+      }} />
       {/* ── Global Header Navigation ── */}
       <Navbar />
 

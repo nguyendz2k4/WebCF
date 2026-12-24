@@ -1,6 +1,7 @@
 import PageSeoMedia from '@/components/shared/PageSeoMedia';
 import { withPageSeo } from '@/lib/page-seo';
 import { PageSchema } from '@/components/shared/PageSchema';
+import { buildPublicMetadata } from '@/lib/site';
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -8,11 +9,11 @@ import { Navbar, AuthModal, Toast } from '@/components/shared';
 import { SiteFooter } from '@/components/store';
 import { FileText, AlertCircle, ShoppingBag, ShieldCheck, Scale, Phone } from 'lucide-react';
 
-const defaultMetadata: Metadata = {
-  alternates: { canonical: '/terms' },
+const defaultMetadata: Metadata = buildPublicMetadata({
+  canonical: '/terms',
   title: 'Điều Khoản Dịch Vụ | Aura Coffee Solutions',
   description: 'Quy định và điều khoản sử dụng dịch vụ, đặt hàng thiết bị và nguyên liệu cà phê tại Aura Coffee Solutions.',
-};
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   return withPageSeo('/terms', defaultMetadata);

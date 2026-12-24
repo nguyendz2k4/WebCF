@@ -38,9 +38,21 @@ npm run deploy:cf
 
 Nếu deploy từ GitHub, commit cấu hình binding và mã nguồn, chọn **Workers Builds**, root directory `FE`, build command `npm run build:cf`, deploy command `npm run deploy:cf`. Áp dụng migration remote trước lần phát hành đầu tiên. Mở `/health/ready` và `/danh-muc/equipment` trên hostname đã cấu hình để kiểm tra.
 
-### Tạo quản trị viên đầu tiên
+### Tạo hoặc đặt lại mật khẩu quản trị viên
 
-Đăng ký tài khoản của bạn trên cửa hàng và đăng nhập để xác nhận bạn kiểm soát tài khoản. Khi đã đăng nhập, mở `/api/backend/auth/me` cùng tên miền và lấy `data.user.id`. Chủ tài khoản Cloudflare chạy SQL dưới đây trong console của **đúng D1 production**, thay `YOUR_USER_ID` bằng ID đó. Vai trò được cấp cho đúng tài khoản đã chọn.
+Cách nhanh nhất từ thư mục `FE` (mật khẩu được băm `PBKDF2` và cập nhật thẳng vào D1, không lưu trong Git):
+
+```sh
+npm run admin:set -- --email vovandung1996@gmail.com --remote
+```
+
+Nếu cần đặt lại cả MFA (khi đổi điện thoại / mất ứng dụng Authenticator), thêm cờ `--reset-mfa`:
+
+```sh
+npm run admin:set -- --email vovandung1996@gmail.com --reset-mfa --remote
+```
+
+Hoặc bạn có thể cấp quyền thủ công: đăng ký tài khoản trên cửa hàng, mở `/api/backend/auth/me` lấy `data.user.id`, rồi chạy SQL dưới đây trong console của **đúng D1 production**, thay `YOUR_USER_ID` bằng ID đó.
 
 ```sql
 INSERT INTO AspNetRoles (Id, Name, NormalizedName)

@@ -1,5 +1,5 @@
 import PageSeoMedia from '@/components/shared/PageSeoMedia';
-import { SITE_URL } from '@/lib/site';
+import { buildPublicMetadata, SITE_URL } from '@/lib/site';
 import { withPageSeo } from '@/lib/page-seo';
 import React, { Suspense } from 'react';
 import { getProducts, getBrands } from '@/lib/public-data';
@@ -13,7 +13,8 @@ import { CatalogClientView } from '@/components/catalog';
 
 const baseUrl = SITE_URL;
 
-const catalogMetadata: Metadata = {
+const catalogMetadata: Metadata = buildPublicMetadata({
+  canonical: `${baseUrl}/products`,
   title: 'Bộ Sưu Tập Thiết Bị & Nguyên Liệu Chuẩn Atelier | Aura Coffee Solutions',
   description:
     'Tuyển chọn máy pha cà phê đa nồi hơi, máy xay chuyên nghiệp, máy rang và nguồn hạt đặc sản Cầu Đất, siro 1883 Pháp dành cho các chủ quán specialty café và chuỗi F&B.',
@@ -27,25 +28,7 @@ const catalogMetadata: Metadata = {
     'matcha uji',
     'aura coffee catalog',
   ],
-  alternates: {
-    canonical: `${baseUrl}/products`,
-  },
-  openGraph: {
-    title: 'Bộ Sưu Tập Thiết Bị & Nguyên Liệu Chuẩn Atelier | Aura Coffee Solutions',
-    description:
-      'Tuyển chọn máy pha cà phê đa nồi hơi, máy xay chuyên nghiệp, máy rang và nguồn hạt đặc sản Cầu Đất, siro 1883 Pháp.',
-    url: `${baseUrl}/products`,
-    siteName: 'Aura Coffee Solutions',
-    locale: 'vi_VN',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Bộ Sưu Tập Thiết Bị & Nguyên Liệu Chuẩn Atelier | Aura Coffee Solutions',
-    description:
-      'Tuyển chọn máy pha cà phê đa nồi hơi, máy xay chuyên nghiệp, máy rang và nguồn hạt đặc sản Cầu Đất, siro 1883 Pháp.',
-  },
-};
+});
 
 function CatalogLoadingSkeleton() {
   return (

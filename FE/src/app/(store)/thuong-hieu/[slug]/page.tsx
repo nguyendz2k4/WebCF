@@ -10,11 +10,23 @@ async function resolve(slug: string) {
   return { ...brand, title: brand.name, path: `/thuong-hieu/${brand.code}`, description: `Khám phá sản phẩm ${brand.name} tại Aura Coffee Solutions. So sánh thông số, xem giá và nhận tư vấn lựa chọn sản phẩm phù hợp.` };
 }
 import { withPageSeo } from '@/lib/page-seo';
+import { buildPublicMetadata } from '@/lib/site';
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const data = await resolve((await params).slug);
   const page = Number((await searchParams).page || 1);
-  return withPageSeo(data.path, { title: `${data.title}${page > 1 ? ` — Trang ${page}` : ''} | Aura Coffee Solutions`, description: data.description,
-    alternates: { canonical: data.path + (page > 1 ? `?page=${page}` : '') } }, page);
+  const canonical = data.path + (page > 1 ? `?page=${page}` : '');
+  const fullTitle = `${data.title}${page > 1 ? ` — Trang ${page}` : ''} | Aura Coffee Solutions`;
+  return withPageSeo(
+    data.path,
+    buildPublicMetadata({
+      canonical,
+      title: fullTitle,
+      ogTitle: data.title,
+      description: data.description,
+      keywords: [data.title, `sản phẩm ${data.title}`, 'Aura Coffee Solutions', 'thiết bị cà phê chính hãng'],
+    }),
+    page,
+  );
 }
 export default async function Page({ params, searchParams }: Props) {
   const data = await resolve((await params).slug);

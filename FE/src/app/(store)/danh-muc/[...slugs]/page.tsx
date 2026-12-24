@@ -17,12 +17,23 @@ async function resolve(slugs: string[]) {
     description: `Khám phá ${title.toLocaleLowerCase('vi')} tại Aura Coffee Solutions. Xem thông tin sản phẩm, giá và lựa chọn giải pháp phù hợp cho quán cà phê của bạn.` };
 }
 import { withPageSeo } from '@/lib/page-seo';
+import { buildPublicMetadata } from '@/lib/site';
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const data = await resolve((await params).slugs);
   const page = Number((await searchParams).page || 1);
   const canonical = data.path + (page > 1 ? `?page=${page}` : '');
-  return withPageSeo(data.path, { title: `${data.title}${page > 1 ? ` — Trang ${page}` : ''} | Aura Coffee Solutions`, description: data.description,
-    alternates: { canonical }, openGraph: { title: data.title, description: data.description, url: canonical, type: 'website' } }, page);
+  const fullTitle = `${data.title}${page > 1 ? ` — Trang ${page}` : ''} | Aura Coffee Solutions`;
+  return withPageSeo(
+    data.path,
+    buildPublicMetadata({
+      canonical,
+      title: fullTitle,
+      ogTitle: data.title,
+      description: data.description,
+      keywords: [data.title, data.domainTitle, 'Aura Coffee Solutions', 'thiết bị cà phê', 'nguyên liệu pha chế'],
+    }),
+    page,
+  );
 }
 export default async function Page({ params, searchParams }: Props) {
   const data = await resolve((await params).slugs);

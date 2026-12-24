@@ -1,6 +1,9 @@
 # Copy to .dev.vars for local development. Leave mail disabled for imported data.
 APP_ORIGIN=http://localhost:3000
 DISABLE_PRODUCT_UPLOADS=false
+# NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=
+# NEXT_PUBLIC_BING_SITE_VERIFICATION=
+# NEXT_PUBLIC_FB_DOMAIN_VERIFICATION=
 # AURA_JWT_KEY=
 # AURA_JWT_ISSUER=AuraCoffeeServer
 # AURA_JWT_AUDIENCE=AuraCoffeeClients

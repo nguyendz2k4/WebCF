@@ -9,6 +9,7 @@ import { ArrowLeft, Compass, ShoppingBag } from 'lucide-react';
 export const metadata: Metadata = {
   title: '404 - Không Tìm Thấy Trang | Aura Coffee Solutions',
   description: 'Trang bạn đang tìm kiếm không tồn tại hoặc đã được chuyển sang danh mục khác.',
+  robots: { index: false, follow: true },
 };
 
 export default function NotFound() {
@@ -58,7 +59,7 @@ export default function NotFound() {
             </Link>
 
             <Link
-              href="/products?domain=equipment"
+              href="/danh-muc/equipment"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-xs font-medium uppercase tracking-wider bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
             >
               <ShoppingBag size={14} />
@@ -66,7 +67,7 @@ export default function NotFound() {
             </Link>
 
             <Link
-              href="/products?domain=ingredients"
+              href="/danh-muc/ingredients"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-xs font-medium uppercase tracking-wider bg-[var(--cream-deep)] border border-[var(--cream-shadow)] text-[var(--espresso-ink)] hover:border-[var(--copper-accent)] hover:text-[var(--copper-accent)] transition-colors cursor-pointer"
             >
               <Compass size={14} />

@@ -1,6 +1,6 @@
 import PageSeoMedia from '@/components/shared/PageSeoMedia';
 import ShareActions from '@/components/shared/ShareActions';
-import { SITE_URL } from '@/lib/site';
+import { buildPublicMetadata, SITE_URL } from '@/lib/site';
 import { withPageSeo } from '@/lib/page-seo';
 import React from 'react';
 import ProductContentView from '@/components/catalog/ProductContentView';
@@ -40,6 +40,7 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
     return {
       title: 'Không tìm thấy sản phẩm | Aura Coffee Solutions',
       description: 'Sản phẩm bạn đang tìm kiếm không tồn tại trên hệ thống Aura Coffee Solutions.',
+      robots: { index: false, follow: true },
     };
   }
 
@@ -48,42 +49,33 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
   const productUrl = `${baseUrl}/products/${product.slug}`;
   const primaryImage = product.images[0];
 
-  return withPageSeo(`/products/${product.slug}`, {
-    title: pageTitle,
-    description: pageDescription,
-    keywords: [
-      product.brand,
-      product.name,
-      product.category,
-      product.domain === 'equipment' ? 'thiết bị pha cà phê' : 'nguyên liệu specialty coffee',
-      'Aura Coffee Solutions',
-    ],
-    alternates: {
+  return withPageSeo(
+    `/products/${product.slug}`,
+    buildPublicMetadata({
       canonical: productUrl,
-    },
-    openGraph: {
       title: pageTitle,
       description: pageDescription,
-      url: productUrl,
-      siteName: 'Aura Coffee Solutions',
-      locale: 'vi_VN',
-      type: 'website',
-      images: [
-        {
-          url: primaryImage,
-          width: 1200,
-          height: 630,
-          alt: `${product.brand} - ${product.name}`,
-        },
+      keywords: [
+        product.brand,
+        product.name,
+        product.category,
+        product.domain === 'equipment' ? 'thiết bị pha cà phê' : 'nguyên liệu specialty coffee',
+        'Aura Coffee Solutions',
       ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: pageTitle,
-      description: pageDescription,
-      images: [primaryImage],
-    },
-  });
+      ...(primaryImage
+        ? {
+            images: [
+              {
+                url: primaryImage,
+                width: 1200,
+                height: 630,
+                alt: `${product.brand} - ${product.name}`,
+              },
+            ],
+          }
+        : {}),
+    }),
+  );
 }
 
 
