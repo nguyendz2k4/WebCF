@@ -106,15 +106,17 @@ export function audit(session, action, table, id, before, after) {
   insert('AuditLog', { id: randomUUID(), userId: session.user.id, userEmail: session.user.email, action, entityType: table,
     entityId: id, oldValuesJson: before == null ? null : JSON.stringify(before), newValuesJson: after == null ? null : JSON.stringify(after), createdAt: now() });
 }
-export function textField(value, max, min = 1) {
-  requireValue(typeof value === 'string' && value.trim().length >= min && value.length <= max);
+export function textField(value, max, min = 1, message) {
+  requireValue(typeof value === 'string' && value.trim().length >= min && value.length <= max, 400, message);
   return value.trim();
 }
-export const optional = (value, max) => value == null ? null : textField(value, max, 0);
-export function choice(value, choices) { requireValue(choices.includes(value)); return value; }
-export function jsonList(value, max) {
-  const items = typeof value === 'string' ? JSON.parse(value) : value;
-  requireValue(Array.isArray(items) && items.length <= max);
+export const optional = (value, max, message) => value == null ? null : textField(value, max, 0, message);
+export function choice(value, choices, message) { requireValue(choices.includes(value), 400, message); return value; }
+export function jsonList(value, max, message) {
+  let items;
+  try { items = typeof value === 'string' ? JSON.parse(value) : value; }
+  catch { requireValue(false, 400, message); }
+  requireValue(Array.isArray(items) && items.length <= max, 400, message);
   return items;
 }
 export const pick = (row, keys) => Object.fromEntries(keys.map(k => [k, row[k] ?? null]));

@@ -15,21 +15,35 @@ export function imageUrl(value) {
 function slug(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,160) || 'san-pham';
 }
-const bool=(v, fallback=false)=>{requireValue(v==null || typeof v==='boolean');return v ?? fallback};
-const integer=(v,min,max)=>{requireValue(Number.isSafeInteger(v) && v>=min && v<=max);return v};
-const equipment={groupsCount:0,boiler:200,boilerCapacity:120,pump:150,powerLabel:100,voltage:16,dimensions:120,weightLabel:80,warranty:200,dailyCapacityLabel:150};
-const beans={origin:150,subRegion:150,altitude:100,process:150,roastProfile:20,cuppingScore:0,flavorNotesJson:4000,unitSize:100,caseSize:100,shelfLife:150};
+const bool=(v, fallback=false)=>{requireValue(v==null || typeof v==='boolean',400,'Giá trị trạng thái không hợp lệ.');return v ?? fallback};
+const integer=(v,min,max,msg='Giá trị số không hợp lệ.')=>{requireValue(Number.isSafeInteger(v) && v>=min && v<=max,400,msg);return v};
+const equipment={groupsCount:0,boiler:500,boilerCapacity:500,pump:500,powerLabel:500,voltage:16,dimensions:500,weightLabel:500,warranty:500,dailyCapacityLabel:500};
+const beans={origin:500,subRegion:500,altitude:500,process:500,roastProfile:20,cuppingScore:0,flavorNotesJson:8000,unitSize:500,caseSize:500,shelfLife:500};
 function richContent(c) {
-  requireValue(c && typeof c==='object');
-  const specificationGroups=jsonList(c.specificationGroups,10).map(g=>({name:textField(g?.name,100),items:jsonList(g.items,30).map(i=>({label:textField(i?.label,100),value:textField(i.value,500)}))}));
-  const highlights=jsonList(c.highlights,20).map(x=>textField(x,500));
-  const sections=jsonList(c.sections,20).map(s=>({heading:textField(s?.heading ?? '',200,0),text:textField(s?.text ?? '',10000,0),imageUrl:s?.imageUrl?imageUrl(s.imageUrl):null,imageCaption:optional(s?.imageCaption,300)}));
-  return JSON.stringify({specificationGroups,highlights,sections});
+  requireValue(c && typeof c==='object',400,'Nội dung chi tiết sản phẩm không hợp lệ.');
+  const specificationGroups=jsonList(c.specificationGroups ?? [],30).map(g=>({
+    name:textField(g?.name,200,1,'Vui lòng nhập tên nhóm thông số (tối đa 200 ký tự).'),
+    items:jsonList(g?.items ?? [],100).map(i=>({
+      label:textField(i?.label,200,1,'Vui lòng nhập tên thông số (tối đa 200 ký tự).'),
+      value:textField(i?.value,1000,1,'Giá trị thông số không được trống (tối đa 1.000 ký tự).'),
+    })),
+  }));
+  const highlights=jsonList(c.highlights ?? [],100)
+    .map(x=>typeof x==='string'?x.trim():'')
+    .filter(Boolean)
+    .map(x=>textField(x,2000,1,'Mỗi dòng ưu điểm nổi bật tối đa 2.000 ký tự.'));
+  const sections=jsonList(c.sections ?? [],40).map(s=>({
+    heading:textField(s?.heading ?? '',500,0,'Tiêu đề phần mô tả tối đa 500 ký tự.'),
+    text:textField(s?.text ?? '',50000,0,'Nội dung mỗi phần mô tả tối đa 50.000 ký tự.'),
+    imageUrl:s?.imageUrl?imageUrl(s.imageUrl):null,
+    imageCaption:optional(s?.imageCaption,1000,'Chú thích ảnh tối đa 1.000 ký tự.'),
+  }));
+  return {json:JSON.stringify({specificationGroups,highlights,sections}),sections,highlights};
 }
 function priceValues(b) {
-  const priceMode=choice(b.priceMode,['from','fixed','contact']);
-  if (priceMode==='contact') requireValue(b.price==null);
-  return {priceMode,price:priceMode==='contact'?null:integer(b.price,0,999999999999)};
+  const priceMode=choice(b.priceMode,['from','fixed','contact'],'Kiểu giá không hợp lệ.');
+  if (priceMode==='contact') requireValue(b.price==null,400,'Kiểu giá liên hệ không nhận số tiền cố định.');
+  return {priceMode,price:priceMode==='contact'?null:integer(b.price,0,999999999999,'Giá bán phải là số nguyên không âm hợp lệ.')};
 }
 async function publishable(p,images) {
   requireValue(images.length && (p.domain==='equipment'?p.warranty:p.unitSize)?.trim()
@@ -43,11 +57,17 @@ async function saveProduct(b,old,id,action,session) {
     if (published) await publishable(old,old.images);
     return {isPublished:published,updatedAt:now()};
   }
-  const name=textField(b.name,250),domain=choice(b.domain,domains);
-  const category=await byId('Category',textField(b.categoryId,36)),brand=await byId('Brand',textField(b.brandId,36));
+  const name=textField(b.name,250,1,'Vui lòng nhập tên sản phẩm (tối đa 250 ký tự).'),domain=choice(b.domain,domains,'Nhóm sản phẩm không hợp lệ.');
+  const category=await byId('Category',textField(b.categoryId,36,1,'Vui lòng chọn danh mục.')),brand=await byId('Brand',textField(b.brandId,36,1,'Vui lòng chọn thương hiệu.'));
   requireValue(category?.isActive && category.domain===domain && brand?.isActive,400,'Chọn thương hiệu và danh mục đang hoạt động thuộc đúng nhóm.');
-  const p={name,domain,categoryId:category.id,brandId:brand.id,shortDescription:sanitizeArticleHtml(textField(b.shortDescription,2000)),
-    isFeatured:bool(b.isFeatured),isAvailableForOrder:bool(b.isAvailableForOrder),leadTimeNotice:optional(b.leadTimeNotice,300),updatedAt:now()};
+  const parsedContent=editor?richContent(b.content ?? {specificationGroups:[],highlights:[],sections:[]}):null;
+  let rawShort=textField(typeof b.shortDescription==='string'?b.shortDescription:'',5000,0,'Mô tả ngắn tối đa 5.000 ký tự.');
+  if(!rawShort && parsedContent) {
+    const fallbackText=parsedContent.sections.find(s=>s.text)?.text || parsedContent.highlights[0] || '';
+    rawShort=fallbackText.replace(/\s+/g,' ').trim().slice(0,240);
+  }
+  const p={name,domain,categoryId:category.id,brandId:brand.id,shortDescription:sanitizeArticleHtml(rawShort),
+    isFeatured:bool(b.isFeatured),isAvailableForOrder:bool(b.isAvailableForOrder),leadTimeNotice:optional(b.leadTimeNotice,500,'Thời gian cung ứng tối đa 500 ký tự.'),updatedAt:now()};
   if(!old) {
     const compact=id.replaceAll('-','');
     p.slug=slug(name).slice(0,127).replace(/-$/,'')+'-'+compact;
@@ -63,7 +83,7 @@ async function saveProduct(b,old,id,action,session) {
   }
   if(editor || !old) Object.assign(p,priceValues(b));
   if(editor) {
-    p.contentJson=richContent(b.content ?? {specificationGroups:[],highlights:[],sections:[]});
+    p.contentJson=parsedContent.json;
     p.isPublished=bool(b.isPublished);
     if (old?.isPublished || p.isPublished) permit(session,'Products.Publish');
     if (old && (old.price!==p.price || old.priceMode!==p.priceMode)) permit(session,'Products.EditPrice');
@@ -71,13 +91,19 @@ async function saveProduct(b,old,id,action,session) {
   const allowed=domain==='equipment'?equipment:beans;
   for(const [key,max] of Object.entries({...equipment,...beans})) {
     const value=b[key];
-    if(!(key in allowed) || value==null) p[key]=null;
-    else if(key==='groupsCount') p[key]=integer(value,1,2147483647);
-    else if(key==='cuppingScore') {requireValue(typeof value==='number' && value>=0 && value<=100);p[key]=value}
-    else p[key]=optional(value,max);
+    if(!(key in allowed) || value==null || value==='') p[key]=null;
+    else if(key==='groupsCount') p[key]=value===0?null:integer(value,1,2147483647,'Số họng pha phải là số nguyên dương (ví dụ: 1, 2, 3).');
+    else if(key==='cuppingScore') {requireValue(typeof value==='number' && Number.isFinite(value) && value>=0 && value<=100,400,'Điểm cupping phải nằm trong khoảng 0 đến 100.');p[key]=value}
+    else if(key==='voltage') p[key]=choice(value,['220V','380V','220V/380V'],'Điện áp không hợp lệ.');
+    else if(key==='roastProfile') p[key]=choice(value,['Light','Medium','Medium-Dark','Dark'],'Mức rang không hợp lệ.');
+    else p[key]=optional(value,max,`Trường ${key} vượt quá độ dài cho phép (${max} ký tự).`);
   }
-  if (p.flavorNotesJson) requireValue(jsonList(p.flavorNotesJson,30).every(x=>typeof x==='string' && x.length<=100));
-  const images=b.images==null && !editor?(old?.images || []):[...new Set(jsonList(b.images,30).map(imageUrl))];
+  if (p.flavorNotesJson) {
+    const notes=jsonList(p.flavorNotesJson,50).map(x=>typeof x==='string'?x.trim():'').filter(Boolean);
+    requireValue(notes.every(x=>x.length<=200),400,'Mỗi ghi chú hương vị tối đa 200 ký tự.');
+    p.flavorNotesJson=JSON.stringify(notes);
+  }
+  const images=b.images==null && !editor?(old?.images || []):[...new Set(jsonList(b.images,30,'Tối đa 30 ảnh sản phẩm.').map(imageUrl))];
   if (p.isPublished ?? old?.isPublished) await publishable(p,images);
   return {...p,images};
 }

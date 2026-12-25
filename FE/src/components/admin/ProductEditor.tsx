@@ -55,6 +55,8 @@ export default function ProductEditor({ row, data, permissions, onSaved, onBusy,
     if(!values.name.trim())missing.push('Nhập tên sản phẩm.');
     if(!values.categoryId)missing.push('Chọn danh mục.');if(!values.brandId)missing.push('Chọn thương hiệu.');
     if(values.priceMode!=='contact' && (!values.price.trim() || !Number.isSafeInteger(Number(values.price)) || Number(values.price)<0))missing.push('Nhập giá bán nguyên đồng hợp lệ.');
+    if(values.domain==='equipment' && values.groupsCount.trim() && (!Number.isSafeInteger(Number(values.groupsCount)) || Number(values.groupsCount)<0))missing.push('Số họng pha phải là số nguyên không âm (bỏ trống nếu không áp dụng).');
+    if(values.domain==='ingredients' && values.cuppingScore.trim() && (!Number.isFinite(Number(values.cuppingScore)) || Number(values.cuppingScore)<0 || Number(values.cuppingScore)>100))missing.push('Điểm cupping phải nằm trong khoảng 0 đến 100.');
     if(published){if(!images.length)missing.push('Thêm ít nhất một ảnh sản phẩm.');if(values.domain==='equipment'&&!values.warranty.trim())missing.push('Nhập chính sách bảo hành để hiển thị sản phẩm.');if(values.domain==='ingredients'&&!values.unitSize.trim())missing.push('Nhập quy cách đóng gói để hiển thị sản phẩm.');}
     if(groups.some(g=>g.items.some(i=>(!!i.label.trim())!==(!!i.value.trim()) && !!i.value.trim())))missing.push('Nhập tên cho các thông số đã có giá trị.');
     const cleanGroups=groups.map(g=>({...g,name:g.name.trim(),items:g.items.filter(i=>i.value.trim()).map(i=>({label:i.label.trim(),value:i.value.trim()}))})).filter(g=>g.items.length);
@@ -75,7 +77,7 @@ export default function ProductEditor({ row, data, permissions, onSaved, onBusy,
           <label>Nhóm sản phẩm<select name="domain" value={values.domain} onChange={e=>setValues(v=>({...v,domain:e.target.value,categoryId:''}))}><option value="equipment">Thiết bị cà phê</option><option value="ingredients">Nguyên liệu pha chế</option></select></label>
           <label>Danh mục *<select name="categoryId" value={values.categoryId} onChange={e=>set('categoryId',e.target.value)}><option value="">Chọn danh mục</option>{data.categories.filter(c=>c.domain===values.domain&&c.status!=='Ẩn').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>Thương hiệu *<select name="brandId" value={values.brandId} onChange={e=>set('brandId',e.target.value)}><option value="">Chọn thương hiệu</option>{data.brands.filter(b=>b.status!=='Ẩn').map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-          <label className="pe-wide">Mô tả ngắn<textarea name="shortDescription" value={values.shortDescription} onChange={e=>set('shortDescription',e.target.value)} maxLength={2000} rows={3} placeholder="Tóm tắt công dụng và điểm nổi bật của sản phẩm"/></label>
+          <label className="pe-wide">Mô tả ngắn (tùy chọn — để trống sẽ tự trích từ mô tả chi tiết)<textarea name="shortDescription" value={values.shortDescription} onChange={e=>set('shortDescription',e.target.value)} maxLength={2000} rows={3} placeholder="Tóm tắt công dụng và điểm nổi bật của sản phẩm"/></label>
         </div>
       </section>
       <section className="pe-section"><h3>Giá và trạng thái bán hàng</h3><div className="pe-grid">

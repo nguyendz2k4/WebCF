@@ -76,6 +76,17 @@ test('catalog editor, publishing, version conflicts, media, archived visibility 
     priceMode:'fixed',price:15000,isAvailableForOrder:true,isPublished:true,warranty:'12 tháng',images:['/images/may.jpg'],content:{specificationGroups:[],sections:[],highlights:['Bền']}};
   await staff('products/editor','POST',{...body,warranty:''},400);
   product=(await staff('products/editor','POST',body)).data;
+  const blankShort=(await staff('products/editor','POST',{
+    ...body,
+    name:'Máy pha Tiross không mô tả ngắn',
+    shortDescription:'',
+    groupsCount:0,
+    weightLabel:'Khối lượng tịnh 12,5 kg (nguyên thùng vận chuyển kèm phụ kiện tiêu chuẩn tại quầy bar)',
+    content:{specificationGroups:[],highlights:Array.from({length:25},(_,i)=>`Ưu điểm ${i+1}`),sections:[{heading:'Giới thiệu',text:'Chiết xuất cà phê đậm vị chuẩn quán.',imageUrl:null,imageCaption:''}]},
+  })).data;
+  assert.equal(blankShort.shortDescription,'Chiết xuất cà phê đậm vị chuẩn quán.');
+  assert.equal(blankShort.groupsCount,null);
+  await staff('products/'+blankShort.id,'DELETE',{version:blankShort.version});
   const listed=(await api('catalog/products?page=1&pageSize=1')).data;
   assert.equal(listed.totalItems,1);assert.equal(listed.items[0].specs.warranty,'12 tháng');
   assert.deepEqual(listed.items[0].content.highlights,['Bền']);
