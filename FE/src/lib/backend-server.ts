@@ -26,13 +26,13 @@ export async function backendRequest(url: URL, init: RequestInit = {}, scope: Se
   return dispatch(bindings().DB, url.pathname.slice(5), init.method ?? 'GET', url.searchParams, init.body ? JSON.parse(String(init.body)) : {}, cookie, scope, limit);
 }
 
-export async function getServerSession(): Promise<{ session: Session | null; unavailable: boolean }> {
-  const cookie = sessionCookies((await cookies()).toString(), 'admin');
+export async function getServerSession(scope: SessionScope = 'admin'): Promise<{ session: Session | null; unavailable: boolean }> {
+  const cookie = sessionCookies((await cookies()).toString(), scope);
   if (!cookie) return { session: null, unavailable: false };
   try {
     const response = await backendRequest(backendUrl('auth/me'), {
       headers: { Cookie: cookie, Accept: 'application/json' }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
-    }, 'admin');
+    }, scope);
     if (response.status === 401) return { session: null, unavailable: false };
     if (!response.ok) throw new Error('Session unavailable');
     return { session: parseSession(await response.json()), unavailable: false };

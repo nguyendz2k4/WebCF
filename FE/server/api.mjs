@@ -54,7 +54,10 @@ export async function dispatch(db, path, method, query, body, credential, scope,
     if(limit && !await rate(db,method,path)) {headers.set('Retry-After','60');throw new ApiError(429)}
     if(method!=='GET') requireValue(body && typeof body==='object' && !Array.isArray(body));
     const r=await withDatabase(db, () => transaction(async () => route(path,method,query,body,credential,scope)));
-    if(r.cookie!==undefined) headers.append('Set-Cookie',identityCookie+'='+r.cookie+'; Path=/; HttpOnly; SameSite=Lax'+(r.cookie?'':'; Max-Age=0')+(process.env.NODE_ENV==='production'?'; Secure':''));
+    if(r.cookie!==undefined) {
+      const ageAttr = !r.cookie ? '; Max-Age=0' : (Number.isSafeInteger(r.maxAge) && r.maxAge > 0 ? `; Max-Age=${r.maxAge}` : '');
+      headers.append('Set-Cookie',identityCookie+'='+r.cookie+'; Path=/; HttpOnly; SameSite=Lax'+ageAttr+(process.env.NODE_ENV==='production'?'; Secure':''));
+    }
     return Response.json({success:(r.status ?? 200)<400,data:r.data ?? null,message:r.message ?? null},{status:r.status || 200,headers});
   } catch(e) {
     const invalidInput = e instanceof SyntaxError || e instanceof TypeError || /constraint failed/i.test(e.message);

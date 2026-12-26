@@ -2,7 +2,7 @@ import type { User, CartItem } from '@/types';
 import { isSafeImageUrl } from './security';
 
 export interface Session { user: User; isAdmin: boolean; permissions: string[] }
-export interface Credentials { email: string; password: string; twoFactorCode?: string; recoveryCode?: string; setupToken?: string; newPassword?: string }
+export interface Credentials { email: string; password: string; rememberMe?: boolean; twoFactorCode?: string; recoveryCode?: string; setupToken?: string; newPassword?: string }
 export interface Registration extends Credentials { name: string; shopName?: string }
 export interface OrderReceipt { id: string; orderCode: string; total: number; status: string; paymentStatus: string }
 

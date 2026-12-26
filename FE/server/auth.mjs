@@ -56,15 +56,25 @@ async function profile(u) {
 }
 export async function sessionFor(secret, scope) {
   if (!secret || secret.length>16384) return null;
-  const s = await one(`SELECT s.Id,s.UserId,s.MfaVerified,t.stamp FROM SessionToken t JOIN AuthSession s ON s.Id=t.sessionId
+  const s = await one(`SELECT s.Id,s.UserId,s.CreatedAt,s.ExpiresAt,s.MfaVerified,t.stamp FROM SessionToken t JOIN AuthSession s ON s.Id=t.sessionId
     WHERE t.digest=? AND t.scope=? AND s.RevokedAt IS NULL AND julianday(s.ExpiresAt)>julianday('now')`, hash(secret),scope);
   if (!s) return null;
   if (secret.includes('.') && JSON.parse(Buffer.from(secret.split('.')[1],'base64url')).exp <= Date.now()/1000) return null;
   const u = await byId('AppUser', s.userId);
   if (!u || u.disabledAt || Date.parse(u.lockoutEnd) > Date.now() || u.securityStamp !== s.stamp) return null;
   const result = await profile(u);
-  if ((result.isAdmin || result.permissions.length || u.twoFactorEnabled) && !(s.mfaVerified && u.twoFactorEnabled)) return null;
-  return { ...result, sessionId:s.id };
+  const privileged = result.isAdmin || result.permissions.length > 0;
+  if ((privileged || u.twoFactorEnabled) && !(s.mfaVerified && u.twoFactorEnabled)) return null;
+  let renewedCookie;
+  if (scope !== 'direct') {
+    const createdMs = Date.parse(s.createdAt), expiresMs = Date.parse(s.expiresAt);
+    const fullSeconds = (privileged ? 14 : 30) * 86400;
+    if (Number.isFinite(createdMs) && Number.isFinite(expiresMs) && expiresMs - createdMs > 2 * 86400 * 1000 && expiresMs - Date.now() < (fullSeconds * 1000) / 2) {
+      update('AuthSession', s.id, { expiresAt: new Date(Date.now() + fullSeconds * 1000).toISOString() });
+      renewedCookie = { value: secret, maxAge: fullSeconds };
+    }
+  }
+  return { ...result, sessionId:s.id, ...(renewedCookie ? { renewedCookie } : {}) };
 }
 export function permit(session, suffix) {
   requireValue(session,401);
@@ -135,7 +145,9 @@ async function login(u, b, scope) {
     }
   }
   if (b.newPassword) changePassword(u,b.newPassword);
-  const secret=token(), id=randomUUID(), expiresAt=new Date(Date.now()+(privileged ? 30 : 480)*60000).toISOString();
+  const remember = b.rememberMe !== false;
+  const ttlSeconds = remember ? (privileged ? 14 : 30) * 86400 : (privileged ? 12 : 24) * 3600;
+  const secret=token(), id=randomUUID(), expiresAt=new Date(Date.now()+ttlSeconds*1000).toISOString();
   update('AppUser',u.id,{accessFailedCount:0,lockoutEnabled:1,lockoutEnd:null});
   insert('AuthSession',{id,userId:u.id,createdAt:now(),expiresAt,mfaVerified:requiresMfa});
   insert('SessionToken',{digest:hash(secret),sessionId:id,stamp:u.securityStamp,scope});
@@ -159,13 +171,13 @@ async function login(u, b, scope) {
     bearer=signed+'.'+createHmac('sha256',signingKey).update(signed).digest('base64url');
     insert('SessionToken',{digest:hash(bearer),sessionId:id,stamp:u.securityStamp,scope});
   }
-  return {data:{...data,expiresAt:tokenExpiry,recoveryCodes,token:bearer},cookie:secret};
+  return {data:{...data,expiresAt:tokenExpiry,recoveryCodes,token:bearer},cookie:secret,...(remember?{maxAge:ttlSeconds}:{})};
 }
 export async function auth(action, b, session, scope) {
   if (action==='me' || action==='logout' || action==='change-password') {
     requireValue(session,401);
-    const {sessionId,...data}=session;
-    if (action==='me') return {data};
+    const {sessionId,renewedCookie,...data}=session;
+    if (action==='me') return {data,...(renewedCookie?{cookie:renewedCookie.value,maxAge:renewedCookie.maxAge}:{})};
     if (action==='change-password') {
       requireValue(session.isAdmin,403);
       const u=await byId('AppUser',session.user.id);

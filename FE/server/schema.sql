@@ -475,6 +475,7 @@ CREATE TABLE [ProductReview] (
     [DisplayName] TEXT NOT NULL,
     [Rating] INTEGER NOT NULL CHECK (Rating BETWEEN 1 AND 5),
     [Comment] TEXT NOT NULL,
+    [ImagesJson] TEXT NOT NULL DEFAULT '[]' CHECK (json_valid([ImagesJson]) AND json_type([ImagesJson]) = 'array'),
     [Status] TEXT NOT NULL CHECK (Status IN ('pending','published','rejected')),
     [CreatedAt] TEXT NOT NULL,
     [ModeratedBy] TEXT REFERENCES AppUser(Id),

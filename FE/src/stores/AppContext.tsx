@@ -28,11 +28,15 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// In-memory (RAM) cache inside the browser tab so page transitions do not flicker
+// or re-query /auth/me repeatedly; backed across restarts by the HttpOnly session cookie.
+const RAM_SESSION_TTL_MS = 2 * 60 * 1000;
+let ramSessionCache: { user: User | null; verifiedAt: number } | null = null;
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Auth state
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => ramSessionCache?.user ?? null);
+  const [authLoading, setAuthLoading] = useState<boolean>(() => !ramSessionCache);
   const authLock = useRef(false);
   const authGeneration = useRef(0);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -44,23 +48,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     const controller = new AbortController();
     const generation = authGeneration.current;
-    apiRequest('/auth/me', { signal: controller.signal }).then(value => {
-      if (!controller.signal.aborted && generation === authGeneration.current) setUser(parseSession(value).user);
-    }).catch(error => {
-      if (!controller.signal.aborted && !(error instanceof ApiError && error.status === 401)) {
-        addToast('Chưa thể kiểm tra tài khoản', errorMessage(error));
-      }
-    }).finally(() => { if (!controller.signal.aborted && generation === authGeneration.current) setAuthLoading(false); });
+    const freshRam = ramSessionCache && Date.now() - ramSessionCache.verifiedAt < RAM_SESSION_TTL_MS;
+    if (!freshRam) {
+      apiRequest('/auth/me', { signal: controller.signal }).then(value => {
+        if (!controller.signal.aborted && generation === authGeneration.current) {
+          const nextUser = parseSession(value).user;
+          ramSessionCache = { user: nextUser, verifiedAt: Date.now() };
+          setUser(nextUser);
+        }
+      }).catch(error => {
+        if (!controller.signal.aborted) {
+          if (error instanceof ApiError && error.status === 401) {
+            ramSessionCache = { user: null, verifiedAt: Date.now() };
+          } else {
+            addToast('Chưa thể kiểm tra tài khoản', errorMessage(error));
+          }
+        }
+      }).finally(() => { if (!controller.signal.aborted && generation === authGeneration.current) setAuthLoading(false); });
+    } else {
+      setAuthLoading(false);
+    }
     const expired = () => {
       authGeneration.current++;
+      ramSessionCache = { user: null, verifiedAt: Date.now() };
       setUser(null);
     };
-    const resume = () => { if (document.visibilityState === 'visible') {
-      const generation = authGeneration.current;
-      apiRequest('/auth/me').then(value => { if (generation === authGeneration.current) setUser(parseSession(value).user); }).catch(error => {
-        if (generation === authGeneration.current && error instanceof ApiError && error.status === 401) expired();
-      });
-    } };
+    const resume = () => {
+      if (document.visibilityState === 'visible') {
+        if (ramSessionCache && Date.now() - ramSessionCache.verifiedAt < RAM_SESSION_TTL_MS) return;
+        const generation = authGeneration.current;
+        apiRequest('/auth/me').then(value => {
+          if (generation === authGeneration.current) {
+            const nextUser = parseSession(value).user;
+            ramSessionCache = { user: nextUser, verifiedAt: Date.now() };
+            setUser(nextUser);
+          }
+        }).catch(error => {
+          if (generation === authGeneration.current && error instanceof ApiError && error.status === 401) expired();
+        });
+      }
+    };
     window.addEventListener('aura:session-expired', expired);
     document.addEventListener('visibilitychange', resume);
     return () => { controller.abort(); window.removeEventListener('aura:session-expired', expired); document.removeEventListener('visibilitychange', resume); };
@@ -88,6 +115,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const result = await apiRequest<LoginSecurity>('/auth/login', { method: 'POST', body: credentials });
       if (result.requiresMfa || result.requiresPasswordChange) return result;
       const session = parseSession(await apiRequest('/auth/me'));
+      ramSessionCache = { user: session.user, verifiedAt: Date.now() };
       setUser(session.user); if (!result.recoveryCodes?.length) setIsAuthModalOpen(false);
       addToast('Đăng nhập thành công', 'Chào mừng ' + session.user.name + ' quay trở lại.', 'success');
       return result;
@@ -96,7 +124,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const register = async (details: Registration) => {
     await apiRequest('/auth/register', { method: 'POST', body: details });
     setAuthModalMode('login');
-    addToast('Đã tạo tài khoản', 'Vui lòng kiểm tra email xác minh trước khi đăng nhập.', 'success');
+    addToast('Đã tạo tài khoản', 'Tài khoản đã sẵn sàng, bạn có thể đăng nhập ngay.', 'success');
   };
   const logout = async () => {
     if (authLock.current) return;
@@ -104,6 +132,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       try { await apiRequest('/auth/logout', { method: 'POST' }); }
       catch (error) { if (!(error instanceof ApiError && error.status === 401)) throw error; }
+      ramSessionCache = { user: null, verifiedAt: Date.now() };
       setUser(null);
       addToast('Đã đăng xuất', 'Phiên đăng nhập đã kết thúc.', 'info');
     } catch (error) { addToast('Chưa thể đăng xuất', errorMessage(error)); }

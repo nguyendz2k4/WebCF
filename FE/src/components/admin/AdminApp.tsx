@@ -48,14 +48,17 @@ export default function AdminApp({ section, initialUser }: { section: string; in
   const mutationLock = useRef(false);
   const [loginChallenge, setLoginChallenge] = useState<LoginSecurity | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const lastVerifiedAt = useRef<number>(initialUser ? Date.now() : 0);
   useEffect(() => {
-    const expired = () => { setAuthenticated(false); setData(createEmptyData()); router.replace("/admin/login"); router.refresh(); };
+    const expired = () => { lastVerifiedAt.current = 0; setAuthenticated(false); setData(createEmptyData()); router.replace("/admin/login"); router.refresh(); };
     let active = true;
     const verify = () => {
       if (section === 'login' || document.visibilityState !== 'visible') return;
+      if (Date.now() - lastVerifiedAt.current < 2 * 60 * 1000) return;
       apiRequest('/admin/auth/me').then(value => {
         if (!active) return;
         if (!parseSession(value).isAdmin) expired();
+        else lastVerifiedAt.current = Date.now();
       }).catch(error => {
         if (!active) return;
         if (error instanceof ApiError && [401, 403].includes(error.status)) expired();
@@ -102,10 +105,11 @@ export default function AdminApp({ section, initialUser }: { section: string; in
     const values = new FormData(form);
     setBusy(true); setNotice("");
     try {
-      const result = await apiRequest<LoginSecurity>('/admin/auth/login', { method: 'POST', body: { email: values.get('email'), password: values.get('password'), ...securityFields(values, loginChallenge) } });
+      const result = await apiRequest<LoginSecurity>('/admin/auth/login', { method: 'POST', body: { email: values.get('email'), password: values.get('password'), rememberMe: values.get('rememberMe') === 'on', ...securityFields(values, loginChallenge) } });
       if (result.requiresMfa || result.requiresPasswordChange) { setLoginChallenge(previous => ({ ...previous, ...result, setupToken: result.setupToken ?? previous?.setupToken, sharedKey: result.sharedKey ?? previous?.sharedKey })); return; }
       const session = parseSession(await apiRequest('/admin/auth/me'));
       if (!session.isAdmin) throw new ApiError(403);
+      lastVerifiedAt.current = Date.now();
       form.reset();
       setLoginChallenge(null);
       if (result.recoveryCodes?.length) { setRecoveryCodes(result.recoveryCodes); return; }
@@ -184,6 +188,10 @@ export default function AdminApp({ section, initialUser }: { section: string; in
               </label>
               <LoginSecurityFields challenge={loginChallenge} />
               {loginChallenge && <button type="button" onClick={() => setLoginChallenge(null)}>Bắt đầu xác minh lại</button>}
+              <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 400, marginTop: 4 }}>
+                <input type="checkbox" name="rememberMe" defaultChecked style={{ width: 16, height: 16, margin: 0 }} />
+                <span>Duy trì đăng nhập trên thiết bị này (14 ngày)</span>
+              </label>
               <button className="adm-primary" type="submit" disabled={busy}>
                 {busy ? "Đang đăng nhập…" : "Đăng nhập"} <ArrowRight size={16} />
               </button>

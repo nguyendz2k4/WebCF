@@ -24,7 +24,7 @@ async function api(path,method='GET',b={},credential=null,expected=200,scope='st
   const u=new URL(path,'http://local/');
   const r=await dispatch(db,u.pathname.slice(1),method,u.searchParams,b,credential,scope,false), v=await r.json();
   assert.equal(r.status,expected,method+' '+u.pathname+' '+JSON.stringify(v.message));
-  return {data:v.data,cookie:r.headers.get('set-cookie')?.split(';')[0].split('=')[1],message:v.message};
+  return {data:v.data,cookie:r.headers.get('set-cookie')?.split(';')[0].split('=')[1],setCookie:r.headers.get('set-cookie'),message:v.message};
 }
 const staff=(path,method='GET',body={},status=200)=>api('admin/'+path,method,body,admin,status,'admin');
 before(async()=>{
@@ -35,7 +35,11 @@ before(async()=>{
   const role=randomUUID();
   await insert('AspNetRoles',{id:role,name:'SuperAdmin',normalizedName:'SUPERADMIN'});
   await insert('AspNetUserRoles',{userId:adminId,roleId:role});
-  customer=(await api('auth/login','POST',{email:userEmail,password})).cookie;
+  const customerLogin=await api('auth/login','POST',{email:userEmail,password});
+  assert.match(customerLogin.setCookie ?? '',/Max-Age=2592000/);
+  customer=customerLogin.cookie;
+  const tempLogin=await api('auth/login','POST',{email:userEmail,password,rememberMe:false});
+  assert.doesNotMatch(tempLogin.setCookie ?? '',/Max-Age=/);
   const {data:challenge,cookie}=await api('auth/login','POST',{email:adminEmail,password},null,200,'admin');
   assert.equal(cookie,undefined);assert.ok(challenge.sharedKey);
   const code=totp(challenge.sharedKey,Math.floor(Date.now()/30000));
@@ -171,11 +175,16 @@ test('historical receipts, ownership, net refunds, order transitions and moderat
   for(const status of ['confirmed','processing','dispatched','completed']) {
     r=(await staff('orders/'+orderId+'/status','PATCH',{status,version:r.version,expectedSequence:r.currentSequence})).data;
   }
-  const endpoint='products/'+product.id+'/reviews', feedback={displayName:'Khách thử',rating:5,comment:'Máy dùng rất tốt.'};
+  const endpoint='products/'+product.id+'/reviews', proofUrl='/media/products/0421261e-05de-41c2-937f-6011d0e16678.webp';
+  const feedback={displayName:'Khách thử',rating:5,comment:'Máy dùng rất tốt.',images:[proofUrl]};
+  await api(endpoint,'POST',{...feedback,images:['/images/not-review-media.svg']},customer,400);
   await api(endpoint,'POST',feedback,customer);await api(endpoint,'POST',feedback,customer,409);
   assert.equal((await api(endpoint)).data.count,0);
-  const review=(await staff('reviews')).data.items[0];await staff('reviews/'+review.id+'/status','PATCH',{status:'published',version:review.version});
+  const review=(await staff('reviews')).data.items[0];
+  assert.deepEqual(review.images,[proofUrl]);
+  await staff('reviews/'+review.id+'/status','PATCH',{status:'published',version:review.version});
   const published=(await api(endpoint)).data;assert.equal(published.average,5);assert.equal(published.reviews.items[0].verifiedPurchase,true);
+  assert.deepEqual(published.reviews.items[0].images,[proofUrl]);
 });
 test('concurrent D1 mutations cannot both consume one editor version', async () => {
   const brand = (await staff('brands','POST',{name:'Concurrent brand'},201)).data;

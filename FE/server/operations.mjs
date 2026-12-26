@@ -5,6 +5,7 @@ import { emailAddress, permit } from './auth.mjs';
 import { publicPath, publicProduct, seoDto } from './catalog.mjs';
 import { editorDto, imageUrl, tables } from './editor.mjs';
 import { escapeArticleText } from '../src/lib/article-content.ts';
+import { isSafeImageUrl } from '../src/lib/security.ts';
 
 export async function contact(b) {
   const id=randomUUID(), data={id,fullName:textField(b.fullName,150),email:emailAddress(b.email),phone:textField(b.phone,30),businessName:optional(b.businessName,150),
@@ -24,20 +25,36 @@ export async function contact(b) {
   return {data:{},message:'Gửi thông tin liên hệ thành công.'};
 }
 const latestStatus="(SELECT Status FROM OrderEvent e WHERE e.OrderId=o.Id ORDER BY Sequence DESC LIMIT 1)";
+const reviewImagePattern=/^\/media\/products\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/;
+const parseReviewImages=raw=>{
+  if (!raw) return [];
+  try {
+    const parsed=JSON.parse(raw);
+    return Array.isArray(parsed)?parsed.filter(u=>typeof u==='string' && isSafeImageUrl(u)):[];
+  } catch { return []; }
+};
 export async function reviews(id,method,q,b,session) {
-  if(method==='POST') {requireValue(session,401);requireValue(!session.isAdmin,403)}
+  if(method==='POST') {requireValue(session,401,'Vui lòng đăng nhập để gửi đánh giá.');requireValue(!session.isAdmin,403,'Vui lòng dùng tài khoản khách hàng để gửi đánh giá.')}
   await publicProduct(id);
   if(method==='GET') {
     const where=" FROM ProductReview WHERE ProductId=? AND Status='published'";
     const {count,average}=await one('SELECT count(*) AS count,round(avg(Rating),1) AS average'+where,id);
-    return {data:{count,average,reviews:await page(q,'SELECT Id,DisplayName,Rating,Comment,CreatedAt,(OrderId IS NOT NULL) AS VerifiedPurchase'+where+' ORDER BY CreatedAt DESC,Id',[id],x=>x,10)}};
+    return {data:{count,average,reviews:await page(q,'SELECT Id,DisplayName,Rating,Comment,ImagesJson,CreatedAt,(OrderId IS NOT NULL) AS VerifiedPurchase'+where+' ORDER BY CreatedAt DESC,Id',[id],x=>{
+      const {imagesJson,...rest}=x;
+      const imgs=parseReviewImages(imagesJson);
+      return imgs.length?{...rest,images:imgs}:rest;
+    },10)}};
   }
   requireValue(method==='POST',404);
-  requireValue(Number.isInteger(b.rating) && b.rating>=1 && b.rating<=5);
+  requireValue(Number.isInteger(b.rating) && b.rating>=1 && b.rating<=5,400,'Vui lòng chọn số sao từ 1 đến 5.');
   const userId=session.user.id;
   requireValue(!await one('SELECT Id FROM ProductReview WHERE ProductId=? AND CustomerId=?',id,userId),409,'Bạn đã gửi đánh giá cho sản phẩm này.');
+  const images=b.images==null?[]:[...new Set(jsonList(b.images,4,'Tối đa 4 ảnh minh chứng cho mỗi đánh giá.').map(u=>{
+    requireValue(typeof u==='string' && reviewImagePattern.test(u),400,'Ảnh minh chứng không hợp lệ.');
+    return u;
+  }))];
   const order=await one('SELECT o.Id FROM [Order] o JOIN OrderItem i ON i.OrderId=o.Id WHERE i.ProductId=? AND o.CustomerId=? AND '+latestStatus+"='completed' ORDER BY o.CreatedAt DESC LIMIT 1",id,userId);
-  insert('ProductReview',{id:randomUUID(),productId:id,customerId:userId,orderId:order?.id,displayName:textField(b.displayName,80,2),rating:b.rating,comment:textField(b.comment,2000,10),status:'pending',createdAt:now(),version:version()});
+  insert('ProductReview',{id:randomUUID(),productId:id,customerId:userId,orderId:order?.id,displayName:textField(b.displayName,80,2,'Tên hiển thị cần từ 2 đến 80 ký tự.'),rating:b.rating,comment:textField(b.comment,2000,10,'Nội dung đánh giá cần từ 10 đến 2.000 ký tự.'),imagesJson:JSON.stringify(images),status:'pending',createdAt:now(),version:version()});
   return {data:{status:'pending'}};
 }
 async function orderDto(o,admin) {
@@ -132,8 +149,9 @@ export async function adminRead(resource,id,action,q,session) {
   if(Object.hasOwn(listOptions,resource)) return filteredList(resource,q);
   const lists={
     customers:[customers],payments:[payments],
-    reviews:[`SELECT r.Id,r.ProductId,p.Name AS ProductName,r.DisplayName,r.Rating,r.Comment,r.Status,r.CreatedAt,r.Version
-      FROM ProductReview r JOIN Product p ON p.Id=r.ProductId WHERE p.ArchivedAt IS NULL ORDER BY (r.Status='pending') DESC,r.CreatedAt DESC,r.Id`],
+    reviews:[`SELECT r.Id,r.ProductId,p.Name AS ProductName,r.DisplayName,r.Rating,r.Comment,r.ImagesJson,r.Status,r.CreatedAt,r.Version
+      FROM ProductReview r JOIN Product p ON p.Id=r.ProductId WHERE p.ArchivedAt IS NULL ORDER BY (r.Status='pending') DESC,r.CreatedAt DESC,r.Id`,
+      r=>{const {imagesJson,...rest}=r;return {...rest,images:parseReviewImages(imagesJson)}}],
   };
   const list=needed(lists[resource]);
   return page(q,list[0],[],list[1]);

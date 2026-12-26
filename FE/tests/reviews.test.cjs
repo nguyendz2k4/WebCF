@@ -5,6 +5,15 @@ const { allowedBackendRoute, allowedBackendQuery } = require('../src/lib/backend
 const sample = () => ({ count: 1, average: 4, reviews: { items: [{ id: 'fixture', displayName: 'Khách hàng', rating: 4, comment: '<script>plain text</script>', createdAt: '2026-09-28T01:00:00Z' }], page: 1, totalPages: 1 } });
 test('Review data preserves genuine ratings and empty states', () => {
   assert.deepEqual(parseReviewSummary(sample()), sample());
+  const withPhotos = sample();
+  withPhotos.reviews.items[0].images = ['/media/products/0421261e-05de-41c2-937f-6011d0e16678.webp'];
+  assert.deepEqual(parseReviewSummary(withPhotos), withPhotos);
+  const badPhotos = sample();
+  badPhotos.reviews.items[0].images = ['javascript:alert(1)'];
+  assert.throws(() => parseReviewSummary(badPhotos));
+  const tooManyPhotos = sample();
+  tooManyPhotos.reviews.items[0].images = ['/a.webp', '/b.webp', '/c.webp', '/d.webp', '/e.webp'];
+  assert.throws(() => parseReviewSummary(tooManyPhotos));
   const empty = { count: 0, average: null, reviews: { items: [], page: 1, totalPages: 0 } };
   assert.deepEqual(parseReviewSummary(empty), empty);
 });

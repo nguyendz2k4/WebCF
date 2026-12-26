@@ -36,7 +36,8 @@ export const ProductSchema: React.FC<ProductSchemaProps> = ({ product, siteUrl, 
     ...(reviews && reviews.count > 0 && reviews.average !== null ? {
       aggregateRating: { '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
       review: reviews.reviews.items.map(review => ({ '@type': 'Review', author: { '@type': 'Person', name: review.displayName }, datePublished: review.createdAt,
-        reviewBody: review.comment, reviewRating: { '@type': 'Rating', ratingValue: review.rating, bestRating: 5, worstRating: 1 } })),
+        reviewBody: review.comment, ...(review.images?.length ? { image: review.images.map(img => new URL(img, siteUrl).toString()) } : {}),
+        reviewRating: { '@type': 'Rating', ratingValue: review.rating, bestRating: 5, worstRating: 1 } })),
     } : {}),
     brand: {
       '@type': 'Brand',

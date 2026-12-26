@@ -28,6 +28,7 @@ export const AuthModal: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [name, setName] = useState('');
   const [shopName, setShopName] = useState('');
   const [challenge, setChallenge] = useState<LoginSecurity | null>(null);
@@ -73,7 +74,7 @@ export const AuthModal: React.FC = () => {
     lock.current = true; setSubmitting(true); setError('');
     try {
       if (authModalMode === 'login') {
-        const result = await login({ email: email.trim(), password, ...securityFields(new FormData(e.currentTarget as HTMLFormElement), challenge) });
+        const result = await login({ email: email.trim(), password, rememberMe, ...securityFields(new FormData(e.currentTarget as HTMLFormElement), challenge) });
         if (result.requiresMfa || result.requiresPasswordChange) { setChallenge(previous => ({ ...previous, ...result, setupToken: result.setupToken ?? previous?.setupToken, sharedKey: result.sharedKey ?? previous?.sharedKey })); return; }
         if (result.recoveryCodes?.length) setCodes(result.recoveryCodes);
         setChallenge(null);
@@ -371,6 +372,28 @@ export const AuthModal: React.FC = () => {
 
             <LoginSecurityFields challenge={challenge} />
             {challenge && <button type="button" onClick={() => setChallenge(null)}>Bắt đầu xác minh lại</button>}
+            {authModalMode === 'login' && (
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '13px',
+                  color: 'var(--espresso-mid)',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  style={{ accentColor: 'var(--copper-accent)', width: '16px', height: '16px', cursor: 'pointer' }}
+                />
+                <span>Duy trì đăng nhập trên thiết bị này (30 ngày)</span>
+              </label>
+            )}
             {authModalMode === 'register' && <small>Mật khẩu 8–128 ký tự, ít nhất 5 ký tự khác nhau; tránh chuỗi phổ biến và tên cửa hàng.</small>}
             {error && <p role="alert" style={{ color: "#a12424" }}>{error}</p>}
             <button
